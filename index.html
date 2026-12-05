@@ -353,6 +353,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   <details class="sec" id="s-fx">
     <summary>고정비<span class="cnt" id="fxc">0개</span><span class="sum" id="fxs">0</span></summary>
     <div class="bd">
+      <div id="fxban"></div>
       <div class="ctl"><div class="dd" id="fxsrt"></div></div>
       <div class="bg" id="fxl"></div>
       <div class="tot"><span>고정비 합계</span><span id="fxv">0원</span></div>
@@ -396,7 +397,8 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <div class="ctl" id="recf"><button class="chip" aria-pressed="true" data-f="all">전체</button>
         <button class="chip" data-f="var">변동비</button><button class="chip" data-f="fix">고정비</button>
         <button class="chip" data-f="ins">할부</button><div class="dd" id="reccat"></div></div>
-      <div class="ctl"><div class="dd" id="rsrt"></div></div>
+      <div class="ctl"><div class="dd" id="rsrt"></div>
+        <button class="btn small" id="recDel" style="margin-left:auto">표시된 내역 삭제</button></div>
       <div class="two" id="recl"></div>
       <div class="tot"><span>합계</span><span id="recv">0원</span></div>
     </div>
@@ -732,6 +734,11 @@ function fx(){
       '<span class="g"><i style="width:'+pct+'%"></i></span>'+
       '<span class="v"><b>'+num(r.u)+'</b> / '+pct.toFixed(1)+'%</span></div>'}).join('');
   $('fxv').textContent=won(tot);$('fxs').textContent=num(tot);$('fxc').textContent=rows.length+'개';
+  var pd=fxPending(),ps=pd.reduce(function(a,f){return a+f.a},0);
+  $('fxban').innerHTML=pd.length?'<div class="ctl" style="background:var(--accbg);border-radius:10px;padding:9px 11px;margin-bottom:11px">'+
+    '<span style="flex:1 1 140px;font-size:.82rem;color:var(--accent)">등록된 고정비 '+pd.length+'건이 '+(+YM.slice(5))+
+    '월에 반영되지 않았습니다 · '+num(ps)+'원</span><button class="btn small" id="fxApply">반영하기</button></div>':'';
+  if(pd.length)$('fxApply').onclick=fxApply;
 }
 document.addEventListener('click',function(e){var r=e.target.closest('[data-cat]');if(r)popup(r.dataset.cat)});
 /* ===== 살 것 ===== */
@@ -783,6 +790,9 @@ function recs(){
     :SRT.rec==='내역'?function(a,b){return a.m.localeCompare(b.m,'ko')}
     :SRT.rec==='날짜'?function(a,b){return a.d<b.d?1:-1}
     :function(a,b){return a.c.localeCompare(b.c,'ko')||b.a-a.a});
+  RECL=l;RECLBL=({all:'전체',var:'변동비',fix:'고정비',ins:'할부'}[FIL.rec]||'전체')+
+    (FIL.recC==='전체'?'':' · '+FIL.recC);
+  $('recDel').textContent='표시된 '+l.length+'건 삭제';
   var s=l.reduce(function(x,t){return x+t.a},0);
   $('recl').innerHTML=l.length?l.map(function(t){return '<div class="g3"><span class="cat'+(isFx(t.c)?'':' on')+'">'+
     esc(t.c)+'</span><span class="t">'+esc(t.m)+'<span class="sub"> '+t.d.slice(5)+'</span></span>'+
@@ -927,6 +937,33 @@ function fxList(){
 $('fxDlg').addEventListener('click',function(e){var b=e.target.closest('[data-fp]');if(!b)return;
   var i=+b.dataset.fp;FXC[i].on=!FXC[i].on;fxList()});
 $('fxPull').onclick=function(){fxShow()};
+/* ===== 등록 고정비 → 그 달 거래로 반영 ===== */
+function fxPending(){
+  return FIXED.filter(function(f){
+    if(!f.a)return false;
+    return !TX.some(function(t){return t.d.slice(0,7)===YM&&t.c===f.l&&
+      String(t.m).replace(/\s+/g,'')===String(f.n).replace(/\s+/g,'')})})}
+function fxApply(){
+  var p=fxPending();if(!p.length)return;
+  var dim=new Date(+YM.slice(0,4),+YM.slice(5),0).getDate(),
+    sum=p.reduce(function(a,f){return a+f.a},0);
+  if(!confirm((+YM.slice(5))+'월에 고정비 '+p.length+'건 ('+num(sum)+'원)을 납부일 기준으로 생성합니다.\n\n'+
+    p.slice(0,8).map(function(f){return '· '+f.n+' '+f.d+'일 '+num(f.a)}).join('\n')+
+    (p.length>8?'\n· 외 '+(p.length-8)+'건':'')))return;
+  var jobs=p.map(function(f){
+    var dd2=YM+'-'+String(Math.min(Math.max(1,f.d),dim)).padStart(2,'0'),
+      t={id:nid('fx'),d:dd2,dt:dd2+'T09:00:00',m:f.n,a:f.a,c:f.l,o:'고정비 자동'};
+    TX.push(t);return saveTx(t)});
+  Promise.all(jobs).then(function(){render();toast(p.length+'건을 반영했습니다')})}
+/* ===== 표시된 내역 일괄 삭제 ===== */
+var RECL=[],RECLBL='전체';
+$('recDel').onclick=function(){
+  if(!RECL.length){toast('삭제할 내역이 없습니다');return}
+  var s2=RECL.reduce(function(a,t){return a+t.a},0);
+  if(!confirm((+YM.slice(5))+'월 · '+RECLBL+'\n'+RECL.length+'건 ('+num(s2)+'원)을 모두 삭제합니다.\n\n되돌릴 수 없습니다. 계속하시겠습니까?'))return;
+  var jobs=RECL.slice().map(function(t){var i=TX.indexOf(t);if(i>=0)TX.splice(i,1);return delTx(t)});
+  Promise.all(jobs).then(function(){render();toast(jobs.length+'건을 삭제했습니다')})};
+
 
 /* ===== 카테고리 관리 ===== */
 var CK='변동비';
