@@ -168,7 +168,10 @@ form.q input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
 .g4:last-child{border-bottom:0}
 .g4 .d{font-size:.76rem;color:var(--soft);text-align:center}
 .g4 .amt{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-.g4 button{background:none;border:0;cursor:pointer;text-align:left;padding:0;font-size:inherit;color:inherit}
+.g4 button{background:none;border:0;cursor:pointer;text-align:left;padding:1px 2px;font-size:inherit;color:inherit;
+  border-bottom:1px dashed color-mix(in srgb,var(--soft) 45%,transparent);border-radius:4px}
+.g4 button:hover{color:var(--accent);background:var(--press);border-bottom-color:var(--accent)}
+.g4 button.act{border-bottom:0}
 .g4 button.cat{border:1px solid var(--line);padding:1px 6px;text-align:center;border-radius:6px}
 .g4 button:hover{color:var(--accent)}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 2px}
@@ -176,6 +179,8 @@ form.q input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
 .ph .k{font-size:.69rem;color:var(--soft)}
 .ph .v{font-size:.92rem;font-weight:600;font-variant-numeric:tabular-nums}
 .note{font-size:.76rem;color:var(--soft);margin-top:9px;line-height:1.6}
+.fl{font-size:.72rem;color:var(--soft);margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+form.q label{display:block}
 dialog{border:0;border-radius:var(--rad);background:var(--card);color:var(--ink);padding:0;box-shadow:0 20px 60px rgba(0,0,0,.25);max-width:420px;width:92%}
 dialog::backdrop{background:rgba(0,0,0,.42)}
 .dlg{padding:18px}
@@ -477,15 +482,16 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   <details class="sec" open>
     <summary>고정비 등록<span class="cnt" id="cfc">0건</span><span class="sum" id="cfs">0</span></summary>
     <div class="bd">
-      <form class="q" id="fxform">
-        <select id="fxcat" style="width:118px;flex:none"></select>
-        <input id="fxn" placeholder="내역  예: DB손보 실손" style="flex:1 1 auto;min-width:110px">
-        <input id="fxa" type="number" placeholder="금액" inputmode="numeric" style="width:100px;flex:none">
-        <input id="fxd" type="number" placeholder="납부일" inputmode="numeric" min="1" max="31" style="width:74px;flex:none">
+      <form class="q" id="fxform" style="align-items:flex-end">
+        <label style="flex:1 1 112px;min-width:0"><div class="fl">구분</div><select id="fxcat" style="width:100%"></select></label>
+        <label style="flex:3 1 150px;min-width:0"><div class="fl">내역</div><input id="fxn" placeholder="예: DB손보 실손" style="width:100%"></label>
+        <label style="flex:1 1 104px;min-width:0"><div class="fl">금액 (원)</div><input id="fxa" type="number" inputmode="numeric" placeholder="39280" style="width:100%"></label>
+        <label style="flex:0 1 86px;min-width:0"><div class="fl">납부일 (1~31)</div><input id="fxd" type="number" inputmode="numeric" placeholder="11" style="width:100%"></label>
         <button class="btn primary" style="flex:none">추가</button></form>
       <div class="two" id="cfgf"></div>
       <div class="tot"><span>고정비 합계</span><span id="cfgfv">0원</span></div>
-      <div class="note">구분·내역·금액·납부일을 눌러 수정 · 월초부터 변동비 예산이 정확히 계산됩니다</div>
+      <div class="note"><b>점선 밑줄이 그어진 값은 눌러서 바로 수정됩니다</b> — 구분 · 내역 · 납부일 · 금액.
+        예를 들어 금액 39,280을 누르면 입력창이 떠 바꿀 수 있습니다. 월초부터 변동비 예산이 정확히 계산되도록 등록해 두십시오.</div>
     </div>
   </details>
   <details class="sec">
@@ -820,11 +826,14 @@ document.addEventListener('click',function(e){
     if(o.id)fsDel('shoppingItems',o.id);STK.splice(n,1);buy();stk();toast('살 것으로 보냈습니다');return}
   var sr=e.target.closest('[data-sr]');if(sr){var si=+sr.dataset.sr;
     if(STK[si].id)fsDel('shoppingItems',STK[si].id);STK.splice(si,1);stk();return}
-  var fn=e.target.closest('[data-fn]');if(fn){var a=+fn.dataset.fn,x=prompt('내역 이름',FIXED[a].n||FIXED[a].l);
+  var fn=e.target.closest('[data-fn]');if(fn){var a=+fn.dataset.fn,
+    x=prompt('내역 이름 ('+FIXED[a].l+')',FIXED[a].n||FIXED[a].l);
     if(x!=null&&x.trim()){FIXED[a].n=x.trim();saveFix(FIXED[a]);cfgf()}return}
-  var fa=e.target.closest('[data-fa]');if(fa){var b2=+fa.dataset.fa,y=prompt('금액',FIXED[b2].a);
-    if(y!=null){FIXED[b2].a=+y||0;saveFix(FIXED[b2]);cfgf()}return}
-  var fd=e.target.closest('[data-fd]');if(fd){var c2=+fd.dataset.fd,z=prompt('납부일 (1~31)',FIXED[c2].d);
+  var fa=e.target.closest('[data-fa]');if(fa){var b2=+fa.dataset.fa,
+    y=prompt((FIXED[b2].n||FIXED[b2].l)+' 금액 (원)',FIXED[b2].a);
+    if(y!=null){FIXED[b2].a=Math.max(0,+String(y).replace(/[^0-9.-]/g,'')||0);saveFix(FIXED[b2]);cfgf()}return}
+  var fd=e.target.closest('[data-fd]');if(fd){var c2=+fd.dataset.fd,
+    z=prompt((FIXED[c2].n||FIXED[c2].l)+' 납부일 (1~31)',FIXED[c2].d);
     if(z!=null){FIXED[c2].d=Math.min(31,Math.max(1,+z||1));saveFix(FIXED[c2]);cfgf()}return}
   var fx2=e.target.closest('[data-fx]');if(fx2){var fi=+fx2.dataset.fx;
     if(!confirm('"'+(FIXED[fi].n||FIXED[fi].l)+'" 를 삭제하시겠습니까?'))return;
@@ -858,7 +867,9 @@ $('mf').onsubmit=function(e){e.preventDefault();if(!$('mt').value)return;
   var m={t:$('mt').value,s:$('ms').value||'메모',d:$('md').value||TODAY,st:'해볼 것'};
   MEMO.unshift(m);saveNote(m);$('mt').value='';$('ms').value='';memo();toast('메모를 적었습니다')};
 $('fxform').onsubmit=function(e){e.preventDefault();if(!$('fxn').value)return;
-  var f={l:$('fxcat').value||'기타',n:$('fxn').value,a:+$('fxa').value||0,d:+$('fxd').value||1};
+  var dd2=Math.min(31,Math.max(1,+$('fxd').value||1));
+  var f={l:$('fxcat').value||'기타',n:$('fxn').value,a:+$('fxa').value||0,d:dd2};
+  if(!f.a){if(!confirm('금액이 비어 있습니다. 그대로 등록할까요?'))return}
   FIXED.push(f);saveFix(f);$('fxn').value='';$('fxa').value='';$('fxd').value='';cfgf();toast('고정비를 등록했습니다')};
 $('migBtn').onclick=function(){migShow()};
 /* ===== 카테고리 관리 ===== */
