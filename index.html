@@ -320,7 +320,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
 
   <div class="inc">
     <div class="c"><div class="k">총수입 <button class="op" id="incBtn">입력</button></div><div class="v" id="i1">0</div></div>
-    <div class="c"><div class="k">− 고정비</div><div class="v" id="i2">0</div></div>
+    <div class="c"><div class="k">− 고정비</div><div class="v" id="i2">0</div><div class="k" id="i2x" style="color:var(--accent)"></div></div>
     <div class="c"><div class="k">− 변동비 (실사용)</div><div class="v" id="i3">0</div></div>
     <div class="c res"><div class="k">= 잔여액</div><div class="v" id="i4">0</div></div>
   </div>
@@ -359,7 +359,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <div class="ctl"><div class="dd" id="fxsrt"></div></div>
       <div class="bg" id="fxl"></div>
       <div class="tot"><span>고정비 합계</span><span id="fxv">0원</span></div>
-      <div class="note">변동비 예산에서 제외 · 카테고리를 누르면 내역이 열립니다</div>
+      <div class="note">변동비 예산에서 제외 · 카테고리를 누르면 내역이 열립니다 · 금액은 실제 입력한 거래 기준입니다</div>
     </div>
   </details>
 
@@ -497,6 +497,9 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
         <button class="btn primary" style="flex:none">추가</button></form>
       <div class="two" id="cfgf"></div>
       <div class="tot"><span>고정비 합계</span><span id="cfgfv">0원</span></div>
+      <div class="note" style="margin-top:0"><b>여기 등록한 금액은 거래로 만들어지지 않습니다.</b>
+        월초에 "이만큼 나갈 예정"을 잡아 잔여액을 미리 계산하는 용도이고, 실제 거래를 입력하면 그만큼 예상분이 줄어듭니다.
+        카테고리 단위로 비교하므로 거래처 이름을 다르게 적으셔도 중복으로 잡히지 않습니다.</div>
       <div class="note"><b>점선 밑줄이 그어진 값은 눌러서 바로 수정됩니다</b> — 구분 · 내역 · 납부일 · 금액.
         예를 들어 금액 39,280을 누르면 입력창이 떠 바꿀 수 있습니다. 월초부터 변동비 예산이 정확히 계산되도록 등록해 두십시오.</div>
     </div>
@@ -737,11 +740,16 @@ function fx(){
       '<span class="g"><i style="width:'+pct+'%"></i></span>'+
       '<span class="v"><b>'+num(r.u)+'</b> / '+pct.toFixed(1)+'%</span></div>'}).join('');
   $('fxv').textContent=won(tot);$('fxs').textContent=num(tot);$('fxc').textContent=rows.length+'개';
-  var pd=fxPending(),ps=pd.reduce(function(a,f){return a+f.a},0);
-  $('fxban').innerHTML=pd.length?'<div class="ctl" style="background:var(--accbg);border-radius:10px;padding:9px 11px;margin-bottom:11px">'+
-    '<span style="flex:1 1 140px;font-size:.82rem;color:var(--accent)">등록된 고정비 '+pd.length+'건이 '+(+YM.slice(5))+
-    '월에 반영되지 않았습니다 · '+num(ps)+'원</span><button class="btn small" id="fxApply">반영하기</button></div>':'';
-  if(pd.length)$('fxApply').onclick=fxApply;
+  var rr=fxRows(),gap=fxGap(),exp=rr.reduce(function(a,r){return a+r.e},0);
+  $('fxban').innerHTML=!exp?'':'<div style="background:var(--accbg);border-radius:10px;padding:10px 12px;margin-bottom:11px">'+
+    '<div style="font-size:.84rem;color:var(--accent);font-weight:600;margin-bottom:'+(gap?'7px':'0')+'">'+
+    '등록(예상) '+num(exp)+' · '+(+YM.slice(5))+'월 입력 '+num(tot)+
+    (gap?' · <b>미입력 예상 '+num(gap)+'</b>':' · 모두 입력됨')+'</div>'+
+    (gap?rr.filter(function(r){return r.g>0}).map(function(r){
+      return '<div class="rc" style="border-bottom:0;padding:2px 0;font-size:.78rem">'+
+        '<span>'+esc(r.l)+'</span><span>'+num(r.e)+'</span><span>'+num(r.a)+'</span><span style="color:var(--accent);font-weight:600">'+num(r.g)+'</span></div>'}).join('')+
+      '<div class="rc" style="border-bottom:0;padding:3px 0 0;font-size:.71rem;color:var(--soft)"><span>카테고리</span><span>등록</span><span>입력</span><span>미입력</span></div>':'')+
+    '</div>';
 }
 document.addEventListener('click',function(e){var r=e.target.closest('[data-cat]');if(r)popup(r.dataset.cat)});
 /* ===== 살 것 ===== */
@@ -940,24 +948,16 @@ function fxList(){
 $('fxDlg').addEventListener('click',function(e){var b=e.target.closest('[data-fp]');if(!b)return;
   var i=+b.dataset.fp;FXC[i].on=!FXC[i].on;fxList()});
 $('fxPull').onclick=function(){fxShow()};
-/* ===== 등록 고정비 → 그 달 거래로 반영 ===== */
-function fxPending(){
-  return FIXED.filter(function(f){
-    if(!f.a)return false;
-    return !TX.some(function(t){return t.d.slice(0,7)===YM&&t.c===f.l&&
-      String(t.m).replace(/\s+/g,'')===String(f.n).replace(/\s+/g,'')})})}
-function fxApply(){
-  var p=fxPending();if(!p.length)return;
-  var dim=new Date(+YM.slice(0,4),+YM.slice(5),0).getDate(),
-    sum=p.reduce(function(a,f){return a+f.a},0);
-  if(!confirm((+YM.slice(5))+'월에 고정비 '+p.length+'건 ('+num(sum)+'원)을 납부일 기준으로 생성합니다.\n\n'+
-    p.slice(0,8).map(function(f){return '· '+f.n+' '+f.d+'일 '+num(f.a)}).join('\n')+
-    (p.length>8?'\n· 외 '+(p.length-8)+'건':'')))return;
-  var jobs=p.map(function(f){
-    var dd2=YM+'-'+String(Math.min(Math.max(1,f.d),dim)).padStart(2,'0'),
-      t={id:nid('fx'),d:dd2,dt:dd2+'T09:00:00',m:f.n,a:f.a,c:f.l,o:'고정비 자동'};
-    TX.push(t);return saveTx(t)});
-  Promise.all(jobs).then(function(){render();toast(p.length+'건을 반영했습니다')})}
+/* ===== 등록 고정비(예상) vs 실제 입력 비교 ===== */
+function fxExp(){var e={};FIXED.forEach(function(f){if(f.a)e[f.l]=(e[f.l]||0)+f.a});return e}
+function fxAct(){var a={};mtx().forEach(function(t){if(isFx(t.c))a[t.c]=(a[t.c]||0)+t.a});return a}
+function fxRows(){
+  var e=fxExp(),a=fxAct(),ks={},out=[];
+  for(var k in e)ks[k]=1;for(var k2 in a)ks[k2]=1;
+  for(var c in ks)out.push({l:c,e:e[c]||0,a:a[c]||0,g:Math.max(0,(e[c]||0)-(a[c]||0))});
+  out.sort(function(x,y){return y.g-x.g||y.e-x.e});
+  return out}
+function fxGap(){return fxRows().reduce(function(s2,r){return s2+r.g},0)}
 /* ===== 표시된 내역 일괄 삭제 ===== */
 var RECL=[],RECLBL='전체';
 $('recDel').onclick=function(){
@@ -1121,10 +1121,13 @@ $('tgf').onsubmit=function(e){e.preventDefault();
   TARGET=+$('tgA').value||TARGET;TAG=$('tgT').value||TAG;saveSet();render();toast('저장했습니다')};
 /* ===== 수입 / 잔여액 ===== */
 function incOf(){return INCOME[YM]||0}
-function resid(){return incOf()-fixT()-used()}
+function resid(){return incOf()-fixT()-fxGap()-used()}
 function incCard(){
+  var g=fxGap();
   $('i1').textContent=num(incOf());$('i2').textContent=num(fixT());$('i3').textContent=num(used());
-  var r=resid();$('i4').textContent=num(r);$('i4').className='v'+(r<0?' neg':'');
+  $('i2x').textContent=g?'예상 미입력 '+num(g):'';
+  var r=incOf()-fixT()-g-used();
+  $('i4').textContent=num(r);$('i4').className='v'+(r<0?' neg':'');
 }
 $('incBtn').onclick=function(){var v=prompt(+YM.slice(5)+'월 총수입 (원)',incOf());
   if(v!=null){INCOME[YM]=+v||0;saveSet();render();toast('총수입을 저장했습니다')}};
