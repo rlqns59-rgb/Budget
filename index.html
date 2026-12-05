@@ -721,6 +721,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   <h2><span id="cdt"></span><button class="btn small x" onclick="cDlg.close()">닫기</button></h2>
   <ul class="hl" id="cdl"></ul>
   <div class="tot"><span>합계</span><span id="cdv">0원</span></div>
+  <div class="note" id="cdn"></div>
 </div></dialog>
 
 <script>
@@ -861,14 +862,19 @@ function day(){
   $('dayfxr').style.display=f?'flex':'none';
 }
 /* ===== 카테고리 내역 팝업 ===== */
+var CDC=null;
 function popup(c){
   var l=mtx().filter(function(t){return t.c===c}).sort(function(a,b){return b.a-a.a}),s=0;
   $('cdt').textContent=c+' · '+ +YM.slice(5)+'월';
   $('cdl').innerHTML=l.length?l.map(function(t){s+=t.a;
-    return '<li><span class="cat">'+t.d.slice(5)+'</span><span class="nm">'+esc(t.m)+
-      (t.i?' <span class="sub">할부</span>':'')+'</span><span class="amt">'+num(t.a)+'</span></li>'}).join('')
+    return '<li><span class="cat">'+t.d.slice(5)+'</span><button class="nm" data-te="'+esc(t.id)+'">'+esc(t.m)+
+      '<span class="ed">✎</span>'+(t.i?' <span class="sub">할부</span>':'')+
+      (t.o?' <span class="sub">'+esc(t.o)+'</span>':'')+
+      '</button><span class="amt">'+num(t.a)+'</span></li>'}).join('')
     :'<li class="empty">내역이 없습니다</li>';
-  $('cdv').textContent=won(s);$('cDlg').showModal();
+  $('cdv').textContent=won(s);
+  $('cdn').textContent=l.length?'내역을 누르면 수정할 수 있습니다':'';
+  CDC=c;$('cDlg').showModal();
 }
 /* ===== 변동비 ===== */
 function bgR(el){
@@ -1133,7 +1139,7 @@ function fxRows(){
   return out}
 function fxGap(){return fxRows().reduce(function(s2,r){return s2+r.g},0)}
 /* ===== 내역 수정 ===== */
-var EDT=null;
+var EDT=null,BACKC=null;
 function fillEK(){var fx2=$('eK').value==='고정비',k=$('eC').value;
   $('eC').innerHTML=(fx2?fixc():vars()).map(function(c){return '<option>'+c.l+'</option>'}).join('');
   if(k&&(fx2?fixc():vars()).some(function(c){return c.l===k}))$('eC').value=k}
@@ -1141,6 +1147,7 @@ $('eK').onchange=fillEK;
 function txEdit(id){
   var t=null;TX.forEach(function(x){if(String(x.id)===String(id))t=x});
   if(!t)return;EDT=t;
+  if($('cDlg').open){BACKC=CDC;$('cDlg').close()}else BACKC=null;
   $('eK').value=isFx(t.c)?'고정비':'변동비';fillEK();
   $('eD').value=t.d;$('eC').value=t.c;$('eM').value=t.m;mset($('eA'),t.a);$('eO').value=t.o||'';
   $('eT').textContent=t.m||'(이름 없음)';
@@ -1151,11 +1158,13 @@ $('txEd').onsubmit=function(e){e.preventDefault();if(!EDT)return;
   EDT.d=$('eD').value||EDT.d;EDT.dt=EDT.d+'T'+(String(EDT.dt||'').slice(11)||'12:00:00');
   EDT.c=$('eC').value;EDT.m=$('eM').value;EDT.o=$('eO').value;
   EDT.a=mval($('eA'));
-  saveTx(EDT);$('txDlg').close();render();toast('수정했습니다')};
+  saveTx(EDT);$('txDlg').close();render();toast('수정했습니다');
+  if(BACKC){var c=BACKC;BACKC=null;setTimeout(function(){popup(c)},120)}};
 $('eDel').onclick=function(){if(!EDT)return;var t=EDT;
   ask('내역 삭제',t.m+' · '+num(t.a)+'원 · '+t.d,{ok:'삭제',danger:1}).then(function(r){if(!r)return;
     delTx(t);var i=TX.indexOf(t);if(i>=0)TX.splice(i,1);
-    $('txDlg').close();render();toast('삭제했습니다')})};
+    $('txDlg').close();render();toast('삭제했습니다');
+    if(BACKC){var c=BACKC;BACKC=null;setTimeout(function(){popup(c)},120)}})};
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-te]');if(t){txEdit(t.dataset.te);return}
   var r=e.target.closest('[data-ir]');if(r){delIns(+r.dataset.ir);return}});
