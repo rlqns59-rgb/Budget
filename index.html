@@ -569,8 +569,9 @@ function man(v){var x=v/10000;return (x>=10?x.toFixed(0):x.toFixed(1).replace(/\
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},1700)}
 function isFx(c){for(var i=0;i<CATS.length;i++)if(CATS[i].l===c)return !!CATS[i].f;return 0}
-function vars(){return CATS.filter(function(c){return !c.f})}
-function fixc(){return CATS.filter(function(c){return c.f})}
+function vars(){return srt(CATS.filter(function(c){return !c.f}))}
+function srt(a){return a.slice().sort(function(x,y){return String(x.l).localeCompare(String(y.l),'ko')})}
+function fixc(){return srt(CATS.filter(function(c){return c.f}))}
 var SEL=TODAY, SRT={bg:'예산순',fx:'금액순',rec:'구분',s:'날짜'}, FIL={rec:'all',recC:'전체',buy:'전체',stk:'전체'};
 
 /* ===== 드롭다운 공통 ===== */
