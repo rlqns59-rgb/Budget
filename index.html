@@ -181,11 +181,28 @@ form.q input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
 .ph .k{font-size:.69rem;color:var(--soft)}
 .ph .v{font-size:.92rem;font-weight:600;font-variant-numeric:tabular-nums}
 .note{font-size:.76rem;color:var(--soft);margin-top:9px;line-height:1.6}
+.ef{display:grid;grid-template-columns:1fr 1fr;gap:11px 10px}
+.ef .w{grid-column:1/-1}
+.ef label{display:block;min-width:0}
+.ef .fl{font-size:.71rem;color:var(--soft);margin:0 0 4px;letter-spacing:0}
+.ef input,.ef select{width:100%;border:1px solid var(--line);background:var(--press);border-radius:9px;
+  padding:0 10px;height:38px;font-size:.92rem;min-width:0;-webkit-appearance:none;appearance:none}
+.ef select{background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px;background-repeat:no-repeat;padding-right:26px}
+.ef input:focus,.ef select:focus{outline:0;border-color:var(--accent);background:var(--card)}
+.ef input[type=number]{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.ef input[type=date]{font-variant-numeric:tabular-nums}
+.efh{display:flex;align-items:baseline;gap:7px;margin:-4px 0 14px;font-size:.82rem;color:var(--soft)}
+.efh b{color:var(--ink);font-size:.95rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.efb{display:flex;align-items:center;gap:8px;margin-top:17px;padding-top:14px;border-top:1px solid var(--line)}
+.efb .del{background:none;border:0;color:var(--warn);font-size:.84rem;cursor:pointer;padding:7px 2px;border-radius:7px}
+.efb .del:hover{background:color-mix(in srgb,#b8442c 9%,transparent)}
+.efb .save{margin-left:auto;min-width:116px;padding:9px 16px}
 .ed{font-size:.74rem;color:var(--soft);opacity:.55;margin-left:3px}
 .hl .nm:hover .ed{opacity:1;color:var(--accent)}
 .fl{font-size:.72rem;color:var(--soft);margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 form.q label{display:block}
-dialog{border:0;border-radius:var(--rad);background:var(--card);color:var(--ink);padding:0;box-shadow:0 20px 60px rgba(0,0,0,.25);max-width:420px;width:92%}
+dialog{border:0;border-radius:var(--rad);background:var(--card);color:var(--ink);padding:0;box-shadow:0 20px 60px rgba(0,0,0,.25);max-width:400px;width:92%}
 dialog::backdrop{background:rgba(0,0,0,.42)}
 .dlg{padding:18px}
 .dlg h2{font-size:1.05rem;margin-bottom:12px;display:flex;align-items:center;gap:8px}
@@ -557,17 +574,18 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
 <dialog id="txDlg"><div class="dlg">
   <h2>내역 수정<button class="btn small x" onclick="txDlg.close()">닫기</button></h2>
   <form id="txEd">
-    <div class="q" style="align-items:flex-end">
-      <label style="flex:1 1 140px"><div class="fl">날짜</div><input type="date" id="eD" style="width:100%"></label>
-      <label style="flex:0 1 110px"><div class="fl">구분</div><select id="eK" style="width:100%"><option>변동비</option><option>고정비</option></select></label>
-      <label style="flex:1 1 130px"><div class="fl">카테고리</div><select id="eC" style="width:100%"></select></label>
-      <label style="flex:2 1 100%"><div class="fl">내역 (품목 / 거래처)</div><input id="eM" style="width:100%"></label>
-      <label style="flex:1 1 130px"><div class="fl">금액 (원)</div><input id="eA" type="number" inputmode="numeric" style="width:100%"></label>
-      <label style="flex:2 1 160px"><div class="fl">메모</div><input id="eO" style="width:100%"></label>
+    <div class="efh"><b id="eT">—</b><span id="eS"></span></div>
+    <div class="ef">
+      <label><div class="fl">날짜</div><input type="date" id="eD"></label>
+      <label><div class="fl">구분</div><select id="eK"><option>변동비</option><option>고정비</option></select></label>
+      <label><div class="fl">카테고리</div><select id="eC"></select></label>
+      <label><div class="fl">금액 (원)</div><input id="eA" type="number" inputmode="numeric"></label>
+      <label class="w"><div class="fl">내역 · 품목이나 거래처</div><input id="eM" placeholder="예: 이마트 세제"></label>
+      <label class="w"><div class="fl">메모 (선택)</div><input id="eO" placeholder="예: 일주일치 장보기"></label>
     </div>
-    <div class="ctl" style="margin-top:12px"><button type="button" class="btn small" id="eDel" style="color:var(--warn)">삭제</button>
-      <button class="btn primary" style="margin-left:auto">저장</button></div>
-    <div class="note" id="eNote"></div>
+    <div class="efb"><button type="button" class="del" id="eDel">삭제</button>
+      <button class="btn primary save">저장</button></div>
+    <div class="note" id="eNote" style="margin-top:9px"></div>
   </form>
 </div></dialog>
 <dialog id="fxDlg"><div class="dlg rep" style="max-height:84vh;overflow:auto">
@@ -1008,7 +1026,9 @@ function txEdit(id){
   if(!t)return;EDT=t;
   $('eK').value=isFx(t.c)?'고정비':'변동비';fillEK();
   $('eD').value=t.d;$('eC').value=t.c;$('eM').value=t.m;$('eA').value=t.a;$('eO').value=t.o||'';
-  $('eNote').textContent=t.iid?'할부 거래입니다. 이 회차만 바뀌고 다른 회차는 그대로입니다.':'';
+  $('eT').textContent=t.m||'(이름 없음)';
+  $('eS').textContent=num(t.a)+'원 · '+t.d.slice(5).replace('-','월 ')+'일';
+  $('eNote').textContent=t.iid?'할부 '+(t.seq||'')+'회차입니다. 이 건만 바뀌고 다른 회차는 그대로입니다.':'';
   $('txDlg').showModal()}
 $('txEd').onsubmit=function(e){e.preventDefault();if(!EDT)return;
   EDT.d=$('eD').value||EDT.d;EDT.dt=EDT.d+'T'+(String(EDT.dt||'').slice(11)||'12:00:00');
