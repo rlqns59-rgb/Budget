@@ -107,17 +107,19 @@ details.sec>summary:hover{background:var(--press)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .cal .dow{text-align:center;font-size:.7rem;color:var(--soft);padding:1px 0}
 .cal .d{aspect-ratio:1;border:1px solid transparent;border-radius:9px;background:var(--press);padding:3px 2px;
-  cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.1s;min-height:44px;position:relative;overflow:hidden}
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.1s;min-height:50px;position:relative;overflow:hidden}
 .cal .d:hover{border-color:var(--accent)}
 .cal .d.e{background:transparent;pointer-events:none}
 .cal .d .n{font-size:.74rem;color:var(--soft);line-height:1.25}
 .cal .d .a{font-size:.68rem;font-weight:700;letter-spacing:-.05em;line-height:1.1;font-variant-numeric:tabular-nums}
+.cal .d .af{font-size:.56rem;color:var(--soft);letter-spacing:-.06em;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:1px}
+.cal .d.sel .af{color:var(--accent-ink);opacity:.85}
 .cal .d.today .n{color:var(--accent);font-weight:700}
 .cal .d.sel{background:var(--accent);border-color:var(--accent)}
 .cal .d.sel .n,.cal .d.sel .a{color:var(--accent-ink)}
 .cal .d .dot{position:absolute;bottom:3px;width:4px;height:4px;border-radius:99px;background:var(--accent)}
 .cal .d.sel .dot{background:var(--accent-ink)}
-.stamp{width:25px;height:25px;border:1.4px solid #c0392b;border-radius:99px;color:#c0392b;font-size:.41rem;
+.stamp{width:22px;height:22px;border:1.4px solid #c0392b;border-radius:99px;color:#c0392b;font-size:.41rem;
   font-weight:700;display:flex;align-items:center;justify-content:center;transform:rotate(-13deg);
   opacity:.82;line-height:1.02;text-align:center;letter-spacing:-.06em;margin-top:1px}
 .cal .d.sel .stamp{border-color:var(--accent-ink);color:var(--accent-ink);opacity:.9}
@@ -232,8 +234,8 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   .g3{grid-template-columns:58px 1fr auto;gap:6px;font-size:.84rem}
   .g4{grid-template-columns:70px 1fr 46px auto auto;gap:6px;font-size:.84rem}
   .cat{width:58px;font-size:.68rem}
-  .cal .d{min-height:42px;border-radius:8px}
-  .stamp{width:23px;height:23px;font-size:.38rem}
+  .cal .d{min-height:46px;border-radius:8px}
+  .stamp{width:21px;height:21px;font-size:.37rem}
   dialog{max-width:100%;width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:90dvh;overflow:auto}
   #fab{position:fixed;right:15px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:19;border-radius:99px;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.26);font-weight:600}
 }
@@ -328,7 +330,9 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
     <summary>지출 캘린더<span class="cnt" id="calc">0건</span><span class="sum" id="cals">0</span></summary>
     <div class="bd"><div class="calgrid">
       <div><div class="cal" id="cal"></div>
-        <div class="note">● 할부 청구일 · <span style="display:inline-flex;vertical-align:-7px"><span class="stamp">참잘<br>했어요</span></span> 0원 쓴 날</div></div>
+        <div class="note">진한 숫자 = 변동비 · <span style="color:var(--soft)">고 = 고정비</span> · ● 할부
+          · <span style="display:inline-flex;vertical-align:-6px"><span class="stamp">참잘<br>했어요</span></span> 변동비 0원
+          <br>상단 <b>남은 변동비</b>와 예산은 변동비만 셉니다.</div></div>
       <div><h3 style="font-size:.93rem;margin-bottom:8px" id="dayt"></h3>
         <form class="q" id="txf">
           <input class="f1" id="tm" placeholder="품목 / 거래처  예: 이마트 세제" required>
@@ -391,7 +395,17 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   </details>
   <details class="sec" open>
     <summary>진행 중인 할부<span class="cnt" id="insc">0건</span><span class="sum" id="insv">0</span></summary>
-    <div class="bd"><ul class="hl" id="insl"></ul></div>
+    <div class="bd">
+      <form class="q" id="insf" style="align-items:flex-end">
+        <label style="flex:1 1 118px"><div class="fl">카테고리</div><select id="nC" style="width:100%"></select></label>
+        <label style="flex:2 1 150px"><div class="fl">내역</div><input id="nM" placeholder="예: 이원경 약" style="width:100%"></label>
+        <label style="flex:1 1 112px"><div class="fl">총액 (원)</div><input id="nT" type="number" inputmode="numeric" style="width:100%"></label>
+        <label style="flex:0 1 80px"><div class="fl">개월</div><input id="nN" type="number" inputmode="numeric" value="3" style="width:100%"></label>
+        <label style="flex:1 1 140px"><div class="fl">첫 결제일</div><input id="nD" type="date" style="width:100%"></label>
+        <button class="btn primary" style="flex:none">등록</button></form>
+      <div class="note" id="insNote" style="margin-top:0"></div>
+      <ul class="hl" id="insl"></ul>
+    </div>
   </details>
   <details class="sec" open>
     <summary>전체 내역<span class="cnt" id="recc">0건</span><span class="sum" id="recs2">0</span></summary>
@@ -540,6 +554,22 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   <div class="setrow" style="border-bottom:0"><button class="btn primary" id="xgo" style="width:100%">내려받기</button></div>
   <div class="note" id="xnote"></div>
 </div></dialog>
+<dialog id="txDlg"><div class="dlg">
+  <h2>내역 수정<button class="btn small x" onclick="txDlg.close()">닫기</button></h2>
+  <form id="txEd">
+    <div class="q" style="align-items:flex-end">
+      <label style="flex:1 1 140px"><div class="fl">날짜</div><input type="date" id="eD" style="width:100%"></label>
+      <label style="flex:0 1 110px"><div class="fl">구분</div><select id="eK" style="width:100%"><option>변동비</option><option>고정비</option></select></label>
+      <label style="flex:1 1 130px"><div class="fl">카테고리</div><select id="eC" style="width:100%"></select></label>
+      <label style="flex:2 1 100%"><div class="fl">내역 (품목 / 거래처)</div><input id="eM" style="width:100%"></label>
+      <label style="flex:1 1 130px"><div class="fl">금액 (원)</div><input id="eA" type="number" inputmode="numeric" style="width:100%"></label>
+      <label style="flex:2 1 160px"><div class="fl">메모</div><input id="eO" style="width:100%"></label>
+    </div>
+    <div class="ctl" style="margin-top:12px"><button type="button" class="btn small" id="eDel" style="color:var(--warn)">삭제</button>
+      <button class="btn primary" style="margin-left:auto">저장</button></div>
+    <div class="note" id="eNote"></div>
+  </form>
+</div></dialog>
 <dialog id="fxDlg"><div class="dlg rep" style="max-height:84vh;overflow:auto">
   <h2><span id="fxdt"></span><button class="btn small x" onclick="fxDlg.close()">닫기</button></h2>
   <div id="fxdb"></div>
@@ -677,15 +707,18 @@ function top5(){
 /* ===== 캘린더 ===== */
 function cal(){
   var y=+YM.slice(0,4),m=+YM.slice(5),first=new Date(y,m-1,1).getDay(),dim=new Date(y,m,0).getDate();
-  var by={},ins={};
-  mtx().forEach(function(t){if(!isFx(t.c)){by[t.d]=(by[t.d]||0)+t.a;if(t.i)ins[t.d]=1}});
+  var by={},fby={},ins={};
+  mtx().forEach(function(t){if(isFx(t.c))fby[t.d]=(fby[t.d]||0)+t.a;
+    else{by[t.d]=(by[t.d]||0)+t.a;if(t.i)ins[t.d]=1}});
   var h=['일','월','화','수','목','금','토'].map(function(d){return '<div class="dow">'+d+'</div>'}).join('');
   for(var i=0;i<first;i++)h+='<div class="d e"></div>';
   for(var d=1;d<=dim;d++){
-    var k=YM+'-'+String(d).padStart(2,'0'),v=by[k]||0,past=k<=TODAY;
+    var k=YM+'-'+String(d).padStart(2,'0'),v=by[k]||0,fv=fby[k]||0,past=k<=TODAY;
     h+='<div class="d'+(k===TODAY?' today':'')+(k===SEL?' sel':'')+'" data-d="'+k+'">'+
       '<span class="n">'+d+'</span>'+
-      (v?'<span class="a">'+man(v)+'</span>':(past?'<span class="stamp" title="참 잘했어요">참잘<br>했어요</span>':''))+
+      (v?'<span class="a">'+man(v)+'</span>'
+        :(past&&!fv?'<span class="stamp" title="참 잘했어요">참잘<br>했어요</span>':''))+
+      (fv?'<span class="af" title="고정비 '+num(fv)+'원">고 '+man(fv)+'</span>':'')+
       (ins[k]?'<span class="dot"></span>':'')+'</div>'}
   $('cal').innerHTML=h;
 }
@@ -695,9 +728,9 @@ function day(){
   l.sort(function(a,b){return (isFx(a.c)?1:0)-(isFx(b.c)?1:0)});
   $('dayt').textContent=(dt.getMonth()+1)+'월 '+dt.getDate()+'일 ('+['일','월','화','수','목','금','토'][dt.getDay()]+') · '+l.length+'건';
   $('dayl').innerHTML=l.length?l.map(function(t){var fx2=isFx(t.c);if(fx2)f+=t.a;else v+=t.a;
-    return '<li><span class="cat'+(fx2?'':' on')+'">'+esc(t.c)+'</span><button class="nm">'+esc(t.m)+
+    return '<li><span class="cat'+(fx2?'':' on')+'">'+esc(t.c)+'</span><button class="nm" data-te="'+esc(t.id)+'">'+esc(t.m)+
       (t.o?' <span class="sub">'+esc(t.o)+'</span>':'')+(t.i?' <span class="sub">할부</span>':'')+
-      (fx2?' <span class="sub">고정</span>':'')+
+      (fx2?' <span class="sub">고정</span>':'')+'<span class="ed">✎</span>'+
       '</button><span class="amt">'+num(t.a)+'</span><button class="act" data-tr="'+esc(t.id)+'">✕</button></li>'}).join('')
     :'<li class="empty">기록이 없습니다. 0원으로 마치면 도장을 받습니다.</li>';
   $('dayv').textContent=won(v);
@@ -805,7 +838,7 @@ function recs(){
     (FIL.recC==='전체'?'':' · '+FIL.recC);
   $('recDel').textContent='표시된 '+l.length+'건 삭제';
   var s=l.reduce(function(x,t){return x+t.a},0);
-  $('recl').innerHTML=l.length?l.map(function(t){return '<div class="g3"><span class="cat'+(isFx(t.c)?'':' on')+'">'+
+  $('recl').innerHTML=l.length?l.map(function(t){return '<div class="g3" data-te="'+esc(t.id)+'" style="cursor:pointer"><span class="cat'+(isFx(t.c)?'':' on')+'">'+
     esc(t.c)+'</span><span class="t">'+esc(t.m)+'<span class="sub"> '+t.d.slice(5)+'</span></span>'+
     '<span class="amt">'+num(t.a)+'</span></div>'}).join(''):'<div class="empty">내역이 없습니다</div>';
   $('recc').textContent=l.length+'건';$('recs2').textContent=num(s);$('recv').textContent=won(s);
@@ -814,10 +847,16 @@ $('recf').addEventListener('click',function(e){var b=e.target.closest('[data-f]'
   FIL.rec=b.dataset.f;FIL.recC='전체';
   [].forEach.call($('recf').querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed',x===b)});recs()});
 function ins(){
-  $('insl').innerHTML=INS.map(function(x){return '<li><button class="nm">'+esc(x.m)+
-    ' <span class="sub">'+esc(x.memo)+' · '+x.seq+'/'+x.n+'회차 · 잔액 '+num(x.mo*(x.n-x.seq))+'원</span></button>'+
-    '<span class="amt">'+num(x.mo)+'</span></li>'}).join('');
-  $('insv').textContent=num(insT());$('insc').textContent=INS.length+'건'}
+  $('nC').innerHTML=vars().map(function(c){return '<option>'+c.l+'</option>'}).join('');
+  if(!$('nD').value)$('nD').value=TODAY;
+  $('insl').innerHTML=INS.length?INS.map(function(x,i){
+    var paid=TX.filter(function(t){return t.iid===x.id}).length||x.seq;
+    return '<li><span class="cat on">'+esc(x.c||'')+'</span><button class="nm">'+esc(x.m)+
+    ' <span class="sub">'+x.n+'개월 · 월 '+num(x.mo)+'원'+(x.memo?' · '+esc(x.memo):'')+'</span></button>'+
+    '<span class="amt">'+num(x.mo*x.n)+'</span><button class="act" data-ir="'+i+'">✕</button></li>'}).join('')
+    :'<li class="empty">진행 중인 할부가 없습니다</li>';
+  $('insv').textContent=num(insT());$('insc').textContent=INS.length+'건';
+  $('insNote').textContent='등록하면 첫 결제일부터 매달 같은 날짜로 거래가 자동 생성됩니다. 통장에서 실제로 빠지는 날과 다르면 해당 내역을 눌러 날짜를 고치십시오.'}
 function memo(){
   $('meml').innerHTML=MEMO.map(function(m,i){return '<li><span class="cat'+(m.st==='실행 중'?' on':'')+'">'+
     esc(m.st)+'</span><button class="nm" data-ms="'+i+'">'+esc(m.t)+' <span class="sub">'+esc(m.d)+' · '+esc(m.s)+
@@ -958,6 +997,61 @@ function fxRows(){
   out.sort(function(x,y){return y.g-x.g||y.e-x.e});
   return out}
 function fxGap(){return fxRows().reduce(function(s2,r){return s2+r.g},0)}
+/* ===== 내역 수정 ===== */
+var EDT=null;
+function fillEK(){var fx2=$('eK').value==='고정비',k=$('eC').value;
+  $('eC').innerHTML=(fx2?fixc():vars()).map(function(c){return '<option>'+c.l+'</option>'}).join('');
+  if(k&&(fx2?fixc():vars()).some(function(c){return c.l===k}))$('eC').value=k}
+$('eK').onchange=fillEK;
+function txEdit(id){
+  var t=null;TX.forEach(function(x){if(String(x.id)===String(id))t=x});
+  if(!t)return;EDT=t;
+  $('eK').value=isFx(t.c)?'고정비':'변동비';fillEK();
+  $('eD').value=t.d;$('eC').value=t.c;$('eM').value=t.m;$('eA').value=t.a;$('eO').value=t.o||'';
+  $('eNote').textContent=t.iid?'할부 거래입니다. 이 회차만 바뀌고 다른 회차는 그대로입니다.':'';
+  $('txDlg').showModal()}
+$('txEd').onsubmit=function(e){e.preventDefault();if(!EDT)return;
+  EDT.d=$('eD').value||EDT.d;EDT.dt=EDT.d+'T'+(String(EDT.dt||'').slice(11)||'12:00:00');
+  EDT.c=$('eC').value;EDT.m=$('eM').value;EDT.o=$('eO').value;
+  EDT.a=Math.max(0,+String($('eA').value).replace(/[^0-9.-]/g,'')||0);
+  saveTx(EDT);$('txDlg').close();render();toast('수정했습니다')};
+$('eDel').onclick=function(){if(!EDT)return;
+  if(!confirm('"'+EDT.m+'" '+num(EDT.a)+'원 기록을 삭제하시겠습니까?'))return;
+  delTx(EDT);var i=TX.indexOf(EDT);if(i>=0)TX.splice(i,1);
+  $('txDlg').close();render();toast('삭제했습니다')};
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-te]');if(t){txEdit(t.dataset.te);return}
+  var r=e.target.closest('[data-ir]');if(r){delIns(+r.dataset.ir);return}});
+
+/* ===== 할부 등록 ===== */
+function addM(ym,n){var y=+ym.slice(0,4),m=+ym.slice(5)+n;
+  while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+String(m).padStart(2,'0')}
+$('insf').onsubmit=function(e){e.preventDefault();
+  var c=$('nC').value,m=($('nM').value||'').trim(),tot=+$('nT').value||0,
+    n=Math.max(1,Math.min(60,+$('nN').value||1)),sd=$('nD').value||TODAY;
+  if(!m){toast('내역을 입력하십시오');return}
+  if(!tot){toast('총액을 입력하십시오');return}
+  var mo=Math.round(tot/n),last=tot-mo*(n-1),day=+sd.slice(8),sm=sd.slice(0,7),plan=[];
+  for(var i=0;i<n;i++){var ym=addM(sm,i),dim=new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
+    plan.push({d:ym+'-'+String(Math.min(day,dim)).padStart(2,'0'),a:(i===n-1?last:mo),seq:i+1})}
+  if(!confirm(m+' · '+c+'\n총 '+num(tot)+'원을 '+n+'개월로 나눠 '+n+'건을 만듭니다.\n\n'+
+    plan.map(function(p){return '· '+p.d+'  '+num(p.a)+'원 ('+p.seq+'/'+n+')'}).join('\n')))return;
+  var id=nid('in'),rec={id:id,m:m,c:c,n:n,seq:n,mo:mo,memo:n+'개월 할부',day:day,sm:sm};
+  INS.push(rec);
+  var jobs=[saveIns(rec)];
+  plan.forEach(function(p){
+    var t={id:nid('ip'),d:p.d,dt:p.d+'T09:00:00',m:m,a:p.a,c:c,o:'할부 '+p.seq+'/'+n,i:1,iid:id,seq:p.seq};
+    TX.push(t);jobs.push(saveTx(t))});
+  Promise.all(jobs).then(function(){
+    $('nM').value='';$('nT').value='';render();toast(n+'개월치 '+n+'건을 등록했습니다')})};
+function delIns(i){
+  var x=INS[i],link=TX.filter(function(t){return t.iid===x.id});
+  if(!confirm('"'+x.m+'" 할부를 삭제합니다.'+(link.length?'\n연결된 거래 '+link.length+'건도 함께 삭제됩니다.':'')))return;
+  var jobs=link.map(function(t){var k=TX.indexOf(t);if(k>=0)TX.splice(k,1);return delTx(t)});
+  if(x.id)jobs.push(fsDel('installments',x.id));
+  INS.splice(i,1);
+  Promise.all(jobs).then(function(){render();toast('삭제했습니다')})}
+
 /* ===== 표시된 내역 일괄 삭제 ===== */
 var RECL=[],RECLBL='전체';
 $('recDel').onclick=function(){
