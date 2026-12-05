@@ -1791,7 +1791,7 @@ function doSearch(){
   var n=q.replace(/\s+/g,'').toLowerCase();
   var hits=TX.filter(function(t){
     return ((t.m||'')+(t.o||'')+(t.c||'')).replace(/\s+/g,'').toLowerCase().indexOf(n)>=0})
-    .map(function(t){return{d:t.d,m:t.m,a:t.a,src:''}});
+    .map(function(t){return{d:t.d,m:t.m,a:t.a,src:'',id:t.id,c:t.c,o:t.o}});
   var rb=rbook();
   if(rb&&rb.prices)rb.prices.forEach(function(p){
     if(String(p.n||'').replace(/\s+/g,'').toLowerCase().indexOf(n)>=0)
@@ -1804,8 +1804,14 @@ function doSearch(){
   $('p1').textContent=num(byd[0].a);
   $('p2').textContent=num(Math.round(amts.reduce(function(s,x){return s+x},0)/amts.length));
   $('p3').textContent=num(Math.min.apply(null,amts));
-  $('sl').innerHTML=hits.map(function(x){return '<li><span class="nm">'+(x.src?x.src+' ':'')+esc(x.d||'-')+
-    ' <span class="sub">'+esc(x.m)+'</span></span><span class="amt">'+num(x.a)+'</span></li>'}).join('');
+  $('sl').innerHTML=hits.map(function(x){
+    return '<li>'+(x.c?'<span class="cat'+(isFx(x.c)?'':' on')+'">'+esc(x.c)+'</span>':
+      '<span class="cat">레시피북</span>')+
+      (x.id?'<button class="nm" data-te="'+esc(x.id)+'">':'<span class="nm">')+
+      esc(x.m)+(x.id?'<span class="ed">✎</span>':'')+
+      ' <span class="sub">'+esc(x.d||'-')+(x.o?' · '+esc(x.o):'')+'</span>'+
+      (x.id?'</button>':'</span>')+
+      '<span class="amt">'+num(x.a)+'</span></li>'}).join('');
   var ds=byd.filter(function(x){return x.d}).map(function(x){return x.d});
   if(ds.length>1){var gap=(new Date(ds[0])-new Date(ds[ds.length-1]))/86400000/(ds.length-1);
     $('snote').textContent='총 '+hits.length+'건 · 구매 주기 약 '+(gap/30).toFixed(1)+'개월';}
