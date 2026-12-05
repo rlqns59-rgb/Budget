@@ -169,6 +169,7 @@ form.q input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
 .g4 .d{font-size:.76rem;color:var(--soft);text-align:center}
 .g4 .amt{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .g4 button{background:none;border:0;cursor:pointer;text-align:left;padding:0;font-size:inherit;color:inherit}
+.g4 button.cat{border:1px solid var(--line);padding:1px 6px;text-align:center;border-radius:6px}
 .g4 button:hover{color:var(--accent)}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 2px}
 .ph div{background:var(--press);border-radius:9px;padding:6px 9px}
@@ -462,6 +463,31 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
     <div class="bd"><div class="bg" id="cfgb"></div>
       <div class="tot"><span>합계</span><span id="cfgv">0원</span></div></div>
   </details>
+  <details class="sec" open>
+    <summary>카테고리 관리<span class="cnt" id="catc">—</span></summary>
+    <div class="bd">
+      <div class="ctl" id="catk"><button class="chip" data-ck="변동비" aria-pressed="true">변동비</button><button class="chip" data-ck="고정비">고정비</button></div>
+      <form class="q" id="catform">
+        <input id="catn" placeholder="새 카테고리 이름" style="flex:1 1 auto">
+        <button class="btn primary" style="flex:none">추가</button></form>
+      <ul class="hl two" id="catl"></ul>
+      <div class="note">이름을 눌러 수정하면 기존 거래·예산·고정비에 모두 반영됩니다 · ✕ 삭제</div>
+    </div>
+  </details>
+  <details class="sec" open>
+    <summary>고정비 등록<span class="cnt" id="cfc">0건</span><span class="sum" id="cfs">0</span></summary>
+    <div class="bd">
+      <form class="q" id="fxform">
+        <select id="fxcat" style="width:118px;flex:none"></select>
+        <input id="fxn" placeholder="내역  예: DB손보 실손" style="flex:1 1 auto;min-width:110px">
+        <input id="fxa" type="number" placeholder="금액" inputmode="numeric" style="width:100px;flex:none">
+        <input id="fxd" type="number" placeholder="납부일" inputmode="numeric" min="1" max="31" style="width:74px;flex:none">
+        <button class="btn primary" style="flex:none">추가</button></form>
+      <div class="two" id="cfgf"></div>
+      <div class="tot"><span>고정비 합계</span><span id="cfgfv">0원</span></div>
+      <div class="note">구분·내역·금액·납부일을 눌러 수정 · 월초부터 변동비 예산이 정확히 계산됩니다</div>
+    </div>
+  </details>
   <details class="sec">
     <summary>계정과 보안<span class="cnt" id="secc">—</span></summary>
     <div class="bd">
@@ -477,31 +503,6 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
     <div class="bd">
       <div class="note" style="margin:0 0 10px">데모 데이터 삭제 · 택시비 분리 · 카테고리 병합 · 고정비 건별 등록 · 예산과 할부 설정을 한 번에 처리합니다.</div>
       <button class="btn primary" id="migBtn" style="width:100%">정리할 내용 미리보기</button>
-    </div>
-  </details>
-  <details class="sec">
-    <summary>카테고리 관리<span class="cnt" id="catc">—</span></summary>
-    <div class="bd">
-      <div class="ctl" id="catk"><button class="chip" data-ck="변동비" aria-pressed="true">변동비</button><button class="chip" data-ck="고정비">고정비</button></div>
-      <form class="q" id="catform">
-        <input id="catn" placeholder="새 카테고리 이름" style="flex:1 1 auto">
-        <button class="btn primary" style="flex:none">추가</button></form>
-      <ul class="hl two" id="catl"></ul>
-      <div class="note">이름을 눌러 수정하면 기존 거래·예산·고정비에 모두 반영됩니다 · ✕ 삭제</div>
-    </div>
-  </details>
-  <details class="sec" open>
-    <summary>고정비 등록<span class="cnt" id="cfc">0건</span><span class="sum" id="cfs">0</span></summary>
-    <div class="bd">
-      <form class="q" id="fxform">
-        <select id="fxc" style="width:118px;flex:none"></select>
-        <input id="fxn" placeholder="내역  예: DB손보 실손" style="flex:1 1 auto;min-width:110px">
-        <input id="fxa" type="number" placeholder="금액" inputmode="numeric" style="width:100px;flex:none">
-        <input id="fxd" type="number" placeholder="납부일" inputmode="numeric" min="1" max="31" style="width:74px;flex:none">
-        <button class="btn primary" style="flex:none">추가</button></form>
-      <div class="two" id="cfgf"></div>
-      <div class="tot"><span>고정비 합계</span><span id="cfgfv">0원</span></div>
-      <div class="note">구분·내역·금액·납부일을 눌러 수정 · 월초부터 변동비 예산이 정확히 계산됩니다</div>
     </div>
   </details>
 </section>
@@ -856,7 +857,7 @@ $('mf').onsubmit=function(e){e.preventDefault();if(!$('mt').value)return;
   var m={t:$('mt').value,s:$('ms').value||'메모',d:$('md').value||TODAY,st:'해볼 것'};
   MEMO.unshift(m);saveNote(m);$('mt').value='';$('ms').value='';memo();toast('메모를 적었습니다')};
 $('fxform').onsubmit=function(e){e.preventDefault();if(!$('fxn').value)return;
-  var f={l:$('fxc').value||'기타',n:$('fxn').value,a:+$('fxa').value||0,d:+$('fxd').value||1};
+  var f={l:$('fxcat').value||'기타',n:$('fxn').value,a:+$('fxa').value||0,d:+$('fxd').value||1};
   FIXED.push(f);saveFix(f);$('fxn').value='';$('fxa').value='';$('fxd').value='';cfgf();toast('고정비를 등록했습니다')};
 $('migBtn').onclick=function(){migShow()};
 /* ===== 카테고리 관리 ===== */
@@ -870,7 +871,7 @@ function catMgr(){
       '<button class="nm" data-cn="'+i+'">'+esc(c.l)+' <span class="sub">거래 '+n+'건</span></button>'+
       '<button class="act" data-cd="'+i+'">✕</button></li>'}).join('')||'<li class="empty">없습니다</li>';
   $('catc').textContent=list.length+'개';
-  $('fxc').innerHTML=fixc().map(function(c){return '<option>'+c.l+'</option>'}).join('');
+  $('fxcat').innerHTML=fixc().map(function(c){return '<option>'+c.l+'</option>'}).join('');
 }
 function renameCat(i,nn){
   var c=CATS[i],old=c.l;nn=String(nn||'').trim();
