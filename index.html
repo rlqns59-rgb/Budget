@@ -409,8 +409,13 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <div id="fxban"></div>
       <div class="ctl"><div class="dd" id="fxsrt"></div></div>
       <div class="bg" id="fxl"></div>
-      <div class="tot"><span>고정비 합계</span><span id="fxv">0원</span></div>
-      <div class="note">변동비 예산에서 제외 · 카테고리를 누르면 내역이 열립니다 · 금액은 실제 입력한 거래 기준입니다</div>
+      <div class="tot"><span>입력한 고정비 합계</span><span id="fxv">0원</span></div>
+      <div class="note">위 금액은 실제 입력한 거래 기준입니다 · 카테고리를 누르면 내역이 열립니다</div>
+      <details id="fxreg" style="margin-top:12px;border-top:1px solid var(--line);padding-top:11px">
+        <summary style="cursor:pointer;font-size:.86rem;color:var(--accent);list-style:none">등록한 고정비 <span id="fxrc">0건</span> 보기</summary>
+        <div class="two" id="fxrl" style="margin-top:9px"></div>
+        <div class="note">설정 → 고정비 등록에서 추가·수정합니다</div>
+      </details>
     </div>
   </details>
 
@@ -491,7 +496,8 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   <details class="sec" open>
     <summary>재고<span class="cnt" id="stkc">0종</span></summary>
     <div class="bd">
-      <div class="ctl"><div class="dd" id="stf"></div><button class="btn small" id="stclr" style="margin-left:auto">전체 삭제</button></div>
+      <div class="ctl"><div class="dd" id="stf"></div><button class="btn small" id="stimp">🍳 레시피북 식자재</button>
+        <button class="btn small" id="stclr" style="margin-left:auto">전체 삭제</button></div>
       <form class="q" id="stform">
         <input class="f2" id="stn" placeholder="항목  예: 양파" style="flex:1 1 auto">
         <input id="stq" placeholder="수량" style="width:78px;flex:none">
@@ -883,6 +889,15 @@ function fx(){
       '<span class="g"><i style="width:'+pct+'%"></i></span>'+
       '<span class="v"><b>'+num(r.u)+'</b> / '+pct.toFixed(1)+'%</span></div>'}).join('');
   $('fxv').textContent=won(tot);$('fxs').textContent=num(tot);$('fxc').textContent=rows.length+'개';
+  var a2=fxAct();
+  $('fxrc').textContent=FIXED.length+'건';
+  $('fxrl').innerHTML=FIXED.length?FIXED.slice().sort(function(x,y){
+      return String(x.l).localeCompare(String(y.l),'ko')||y.a-x.a}).map(function(f){
+    var done=(a2[f.l]||0)>=(fxExp()[f.l]||0);
+    return '<div class="g4" style="grid-template-columns:62px 1fr 42px auto"><span class="cat">'+esc(f.l)+'</span>'+
+      '<span class="t">'+esc(f.n||f.l)+(done?'':' <span class="sub" style="color:var(--accent)">미입력</span>')+'</span>'+
+      '<span class="d">'+f.d+'일</span><span class="amt">'+num(f.a)+'</span></div>'}).join('')
+    :'<div class="empty">등록한 고정비가 없습니다</div>';
   var rr=fxRows(),gap=fxGap(),exp=rr.reduce(function(a,r){return a+r.e},0);
   $('fxban').innerHTML=!exp?'':'<div style="background:var(--accbg);border-radius:10px;padding:10px 12px;margin-bottom:11px">'+
     '<div style="font-size:.84rem;color:var(--accent);font-weight:600;margin-bottom:'+(gap?'7px':'0')+'">'+
@@ -1790,6 +1805,26 @@ function doSearch(){
     $('snote').textContent='총 '+hits.length+'건 · 구매 주기 약 '+(gap/30).toFixed(1)+'개월';}
   else $('snote').textContent='총 '+hits.length+'건';
 }
+function pnSplit(v){
+  var t=String(v||'').trim(),m=t.match(/^(.*\S)\s+([0-9][0-9.]*\s*[가-힣a-zA-Z]{0,4})$/);
+  return m?[m[1],m[2].replace(/\s+/g,'')]:[t,'']}
+function importPantry(){
+  var rb=rbook();
+  if(!rb){toast('레시피북 데이터를 찾지 못했습니다');return}
+  var list=(rb.pantry||[]).map(pnSplit).filter(function(x){return x[0]}),
+    add=list.filter(function(x){return !STK.some(function(y){
+      return String(y.n).replace(/\s+/g,'')===x[0].replace(/\s+/g,'')})});
+  if(!list.length){toast('레시피북에 등록된 식자재가 없습니다');return}
+  if(!add.length){toast('이미 모두 들어와 있습니다 ('+list.length+'종)');return}
+  ask('레시피북 식자재 가져오기','식비 카테고리로 재고에 넣습니다. 이미 있는 것은 건너뜁니다.',
+    {ok:add.length+'종 가져오기',list:add.slice(0,20).map(function(x){return [x[0],x[1]||'수량 미정']})
+      .concat(add.length>20?[['외 '+(add.length-20)+'종','']]:[])}).then(function(r){
+    if(!r)return;
+    var jobs=add.map(function(x){
+      var o={n:x[0],q:x[1]||'1개',c:'식비',pd:TODAY,d:TODAY.slice(5).replace('-','/')};
+      STK.unshift(o);return saveShop(o,'IN_STOCK')});
+    Promise.all(jobs).then(function(){stk();toast(add.length+'종을 가져왔습니다')})})}
+$('stimp').onclick=function(e){e.preventDefault();importPantry()};
 function importRecipe(){
   var rb=rbook();
   if(!rb){toast('레시피북 데이터를 찾지 못했습니다');return}
