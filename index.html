@@ -193,6 +193,18 @@ form.q input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
   padding:9px 10px;font-size:.92rem;min-height:84px;resize:vertical;line-height:1.6;font-family:inherit}
 .ef input:focus,.ef select:focus,.ef textarea:focus{outline:0;border-color:var(--accent);background:var(--card)}
 .ro{opacity:.6;pointer-events:none}
+.bl{columns:2;column-gap:20px}
+.blr{display:grid;grid-template-columns:1fr 102px;gap:8px;align-items:center;font-size:.86rem;
+  padding:4px 0;break-inside:avoid}
+.blr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blr .t small{color:var(--soft);font-size:.74rem;margin-left:4px}
+.blr input{border:1px solid var(--line);background:var(--press);border-radius:8px;height:34px;
+  padding:0 9px;text-align:right;font-variant-numeric:tabular-nums;width:100%;font-size:.88rem}
+.blr input:focus{outline:0;border-color:var(--accent);background:var(--card)}
+.blr .ro2{text-align:right;color:var(--soft);font-size:.84rem;padding-right:9px;font-variant-numeric:tabular-nums}
+.sub2{font-size:.76rem;color:var(--soft);line-height:1.7;margin-top:7px}
+.sub2 b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:720px){.bl{columns:1}}
 .qt{background:var(--press);border-left:2px solid var(--accent);border-radius:0 8px 8px 0;
   padding:7px 10px;font-size:.82rem;line-height:1.65;color:var(--ink);margin-top:3px;white-space:pre-wrap}
 .ef input[type=number]{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
@@ -398,6 +410,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
         <button class="btn primary" style="flex:none">추가</button></form>
       <ul class="hl two" id="buyl"></ul>
       <div class="tot"><span>예상 합계</span><span id="buyv">0원</span></div>
+      <div class="sub2" id="buycat"></div>
     </div>
   </details>
 </section>
@@ -459,6 +472,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
         <button class="btn primary" style="flex:none">추가</button></form>
       <ul class="hl two" id="b2l"></ul>
       <div class="tot"><span>예상 합계</span><span id="b2v">0원</span></div>
+      <div class="sub2" id="b2cat"></div>
     </div>
   </details>
   <details class="sec" open>
@@ -508,8 +522,12 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   </details>
   <details class="sec" open>
     <summary>카테고리별 예산<span class="cnt" id="sumc">—</span></summary>
-    <div class="bd"><div class="bg" id="cfgb"></div>
-      <div class="tot"><span>합계</span><span id="cfgv">0원</span></div></div>
+    <div class="bd">
+      <div class="ctl"><button class="btn small" id="budPrev">전월 예산 복사</button>
+        <button class="btn small" id="budStd">기본값 적용</button></div>
+      <div class="bl" id="cfgb"></div>
+      <div class="tot"><span>합계</span><span id="cfgv">0원</span></div>
+      <div class="note" id="budn"></div></div>
   </details>
   <details class="sec" open>
     <summary>카테고리 관리<span class="cnt" id="catc">—</span></summary>
@@ -636,8 +654,9 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <label><div class="fl">상태</div><select id="mS2"><option>해볼 것</option><option>실행 중</option><option>완료</option></select></label>
       <label class="w"><div class="fl">아이디어</div><input id="mT2"></label>
       <label class="w"><div class="fl">출처 (책·영상 등)</div><input id="mSrc"></label>
-      <label class="w"><div class="fl">내 생각 · 해보고 난 후기</div><textarea id="mN" placeholder="해보니 어땠는지, 왜 효과가 있었는지 적어 두십시오"></textarea></label>
+      <label class="w"><div class="fl">내 생각 · 후기 추가</div><textarea id="mN" placeholder="해보니 어땠는지 적어 두십시오. 저장하면 오늘 날짜로 아래에 쌓입니다"></textarea></label>
     </div>
+    <div id="mNL"></div>
     <div class="efb"><button type="button" class="del" id="mDel">삭제</button>
       <button class="btn primary save">저장</button></div>
   </form>
@@ -830,8 +849,7 @@ function bgR(el){
     return '<div class="r'+(ov?' over':'')+'" data-'+(el==='cfgb'?'bud':'cat')+'="'+esc(r.l)+'"><span class="t">'+r.l+'</span>'+
       '<span class="g"><i class="'+(ov?'o':'')+'" style="width:'+p+'%"></i></span>'+
       '<span class="v"><b>'+num(r.u)+'</b> / '+num(r.b)+'</span></div>'}).join('');
-  if(el==='bgl'){$('bgc').textContent=rows.length+'개';$('bgs').textContent=num(used());$('bgv').textContent=won(used())}
-  else{$('cfgv').textContent=won(rows.reduce(function(s,r){return s+r.b},0))}
+  $('bgc').textContent=rows.length+'개';$('bgs').textContent=num(used());$('bgv').textContent=won(used())
 }
 /* ===== 고정비 (카테고리 집계 + 비율) ===== */
 function fx(){
@@ -874,6 +892,10 @@ function buy(){
   $('buyc').textContent=vis.length+'건';$('b2c').textContent=vis.length+'건';
   $('buys').textContent=num(sum);$('buyv').textContent=won(sum);
   $('b2s').textContent=won(sum);$('b2v').textContent=won(sum);
+  var byc={};vis.forEach(function(x){if(!x.d)byc[x.c]=(byc[x.c]||0)+(x.p||0)});
+  var ck=Object.keys(byc).sort(function(a,b){return byc[b]-byc[a]});
+  var ch=ck.length?ck.map(function(k){return esc(k)+' <b>'+num(byc[k])+'</b>'}).join(' · '):'';
+  $('buycat').innerHTML=ch;$('b2cat').innerHTML=ch;
   $('b2c2').innerHTML=vars().map(function(c){return '<option'+(c.l==='생활용품'?' selected':'')+'>'+c.l+'</option>'}).join('');
   $('bc').innerHTML=vars().map(function(c){return '<option'+(c.l==='생활용품'?' selected':'')+'>'+c.l+'</option>'}).join('');
   dd('buyf2','카테고리',cs,FIL.buy,function(v){FIL.buy=v;buy()});
@@ -933,9 +955,11 @@ function ins(){
   $('insNote').textContent='등록하면 첫 결제일부터 매달 같은 날짜로 거래가 자동 생성됩니다. 통장에서 실제로 빠지는 날과 다르면 해당 내역을 눌러 날짜를 고치십시오.'}
 function memo(){
   $('meml').innerHTML=MEMO.length?MEMO.map(function(m,i){
-    return '<li><span class="cat'+(m.st==='실행 중'?' on':m.st==='완료'?'':' on')+'">'+esc(m.st)+'</span>'+
-    '<button class="nm" data-me="'+i+'">'+esc(m.t)+'<span class="ed">'+(m.note?'💬':'✎')+'</span>'+
-    ' <span class="sub">'+esc(m.d)+(m.s?' · '+esc(m.s):'')+(m.note?' · 내 생각 있음':'')+
+    var L=nl(m),last=L.length?L[L.length-1]:null;
+    return '<li><span class="cat'+(m.st==='완료'?'':' on')+'">'+esc(m.st)+'</span>'+
+    '<button class="nm" data-me="'+i+'">'+esc(m.t)+'<span class="ed">'+(L.length?'💬'+L.length:'✎')+'</span>'+
+    ' <span class="sub">'+esc(m.d)+(m.s?' · '+esc(m.s):'')+
+    (last?' · '+esc(last.t.slice(0,28))+(last.t.length>28?'…':''):'')+
     '</span></button><button class="act" data-mr="'+i+'">✕</button></li>'}).join('')
     :'<li class="empty">적어 둔 아이디어가 없습니다</li>';
   $('memc').textContent=MEMO.length+'건'}
@@ -1122,6 +1146,44 @@ function delIns(i){
   INS.splice(i,1);
   Promise.all(jobs).then(function(){render();toast('삭제했습니다')})}
 
+/* ===== 예산 편집 ===== */
+var STDB={'식비':100000,'생활용품':72000,'다이어트':118000,'모임비':50000,
+  '사회생활비':50000,'의류비':50000,'미용':30000,'약국건강':30000};
+function budEdit(){
+  var sp={};mtx().forEach(function(t){if(!isFx(t.c))sp[t.c]=(sp[t.c]||0)+t.a});
+  $('cfgb').innerHTML=vars().map(function(c){
+    if(c.l==='기타')return '<div class="blr"><span class="t">기타 <small>자동</small></span>'+
+      '<span class="ro2">'+num(bOf(c))+'</span></div>';
+    return '<div class="blr"><span class="t">'+esc(c.l)+
+      (sp[c.l]?' <small>사용 '+num(sp[c.l])+'</small>':'')+'</span>'+
+      '<input type="number" inputmode="numeric" data-bi="'+esc(c.l)+'" value="'+(limOf(c.l)||'')+'" placeholder="0"></div>'}).join('');
+  var o=othB(),left=TARGET-o;
+  $('cfgv').textContent=won(o);
+  $('sumc').textContent='합계 '+num(o)+'원';
+  $('budn').innerHTML=(+YM.slice(5))+'월 기준 · 월 목표 <b>'+num(TARGET)+'</b>원 − 입력 합계 <b>'+num(o)+
+    '</b>원 = 기타 <b style="color:'+(left<0?'var(--warn)':'var(--accent)')+'">'+num(left)+
+    '</b>원'+(left<0?' — 목표를 '+num(-left)+'원 초과했습니다.':'')+
+    '<br>칸에 숫자를 넣으면 바로 저장됩니다. 기타는 남은 금액으로 자동 계산됩니다.'}
+$('cfgb').addEventListener('change',function(e){
+  var i=e.target.closest('[data-bi]');if(!i)return;
+  saveBud(YM,i.dataset.bi,Math.max(0,+String(i.value).replace(/[^0-9]/g,'')||0));render()});
+$('budPrev').onclick=function(){
+  var y=+YM.slice(0,4),m=+YM.slice(5)-1,d=new Date(y,m-1,1),
+    pm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),src=[];
+  vars().forEach(function(c){var v=BUD[pm+'|'+c.l];if(v)src.push([c.l,v])});
+  if(!src.length){toast((+pm.slice(5))+'월에 저장된 예산이 없습니다');return}
+  if(!confirm((+pm.slice(5))+'월 예산 '+src.length+'건 (합계 '+num(src.reduce(function(a,x){return a+x[1]},0))+
+    '원)을 '+(+YM.slice(5))+'월로 복사합니다.\n기존 값은 덮어씁니다.'))return;
+  Promise.all(src.map(function(x){return saveBud(YM,x[0],x[1])}))
+    .then(function(){render();toast(src.length+'건을 복사했습니다')})};
+$('budStd').onclick=function(){
+  var t=0;for(var k in STDB)t+=STDB[k];
+  if(!confirm('기본 예산을 '+(+YM.slice(5))+'월에 적용합니다. (합계 '+num(t)+'원)\n\n'+
+    Object.keys(STDB).map(function(k){return '· '+k+' '+num(STDB[k])}).join('\n')+
+    '\n\n기존 값은 덮어씁니다.'))return;
+  Promise.all(Object.keys(STDB).map(function(k){return saveBud(YM,k,STDB[k])}))
+    .then(function(){render();toast('기본 예산을 적용했습니다')})};
+
 /* ===== 할부 수정 ===== */
 var IDT=null;
 function insEdit(i){
@@ -1177,15 +1239,32 @@ $('hMove').onclick=function(){if(!SHC)return;var o=SHC.o;
 
 /* ===== 메모 수정 ===== */
 var MDT=null;
+function nl(m){if(!m.nl){m.nl=m.note?[{d:m.d||TODAY,t:m.note}]:[];delete m.note}return m.nl}
+function mnlR(){
+  var l=MDT?nl(MDT):[];
+  $('mNL').innerHTML=l.length?'<div class="fl" style="margin:15px 0 6px">지난 기록 '+l.length+'개</div>'+
+    l.map(function(x,i){return{x:x,i:i}}).reverse().map(function(o){
+      return '<div class="qt" style="margin-bottom:7px;position:relative;padding-right:30px">'+
+        '<div style="font-size:.71rem;color:var(--soft);margin-bottom:3px">'+esc(o.x.d)+'</div>'+
+        esc(o.x.t)+'<button type="button" data-nr="'+o.i+'" style="position:absolute;right:5px;top:5px;'+
+        'border:0;background:none;color:var(--soft);cursor:pointer;font-size:.8rem;padding:2px 4px">✕</button></div>'}).join('')
+    :'<div class="note" style="margin-top:13px">아직 적은 생각이 없습니다. 위 칸에 쓰고 저장하면 날짜와 함께 쌓입니다.</div>'}
 function memEdit(i){
-  var m=MEMO[i];if(!m)return;MDT=m;
+  var m=MEMO[i];if(!m)return;MDT=m;nl(m);
   $('mD').value=m.d||TODAY;$('mS2').value=m.st||'해볼 것';
-  $('mT2').value=m.t||'';$('mSrc').value=m.s||'';$('mN').value=m.note||'';
-  $('memDlg').showModal()}
+  $('mT2').value=m.t||'';$('mSrc').value=m.s||'';$('mN').value='';
+  mnlR();$('memDlg').showModal()}
+$('mNL').addEventListener('click',function(e){
+  var b=e.target.closest('[data-nr]');if(!b||!MDT)return;
+  if(!confirm('이 기록을 삭제하시겠습니까?'))return;
+  nl(MDT).splice(+b.dataset.nr,1);saveNote(MDT);mnlR();memo()});
 $('memEd').onsubmit=function(e){e.preventDefault();if(!MDT)return;
   MDT.d=$('mD').value||MDT.d;MDT.st=$('mS2').value;
-  MDT.t=($('mT2').value||'').trim()||MDT.t;MDT.s=$('mSrc').value;MDT.note=$('mN').value;
-  saveNote(MDT);$('memDlg').close();memo();toast('저장했습니다')};
+  MDT.t=($('mT2').value||'').trim()||MDT.t;MDT.s=$('mSrc').value;
+  var nt=($('mN').value||'').trim(),added=0;
+  if(nt){nl(MDT).push({d:TODAY,t:nt});$('mN').value='';added=1}
+  saveNote(MDT);mnlR();memo();
+  if(added)toast('후기를 추가했습니다');else{$('memDlg').close();toast('저장했습니다')}};
 $('mDel').onclick=function(){if(!MDT)return;
   if(!confirm('"'+MDT.t+'" 메모를 삭제하시겠습니까?'))return;
   if(MDT.id)fsDel('notes',MDT.id);MEMO.splice(MEMO.indexOf(MDT),1);
@@ -1299,7 +1378,8 @@ function upParse(j){
     (x.status==='IN_STOCK'?o.stk:o.buy).push(it)});
   (d.shopping||[]).forEach(function(x){o.buy.push({id:x.id,n:x.n||x.name,c:x.c||'기타',p:+(x.p||x.price)||0,q:x.q||'1개',r:x.r})});
   (d.stock||[]).forEach(function(x){o.stk.push({id:x.id,n:x.n||x.name,c:x.c||'기타',p:+(x.p||0),q:x.q||'1개',pd:x.pd})});
-  (d.notes||[]).forEach(function(m){o.notes.push({id:m.id,d:m.date||m.d,t:m.title||m.t,s:m.source||m.s,st:m.status||m.st||'해볼 것',note:m.note||''})});
+  (d.notes||[]).forEach(function(m){o.notes.push({id:m.id,d:m.date||m.d,t:m.title||m.t,s:m.source||m.s,
+    st:m.status||m.st||'해볼 것',nl:Array.isArray(m.noteList||m.nl)?(m.noteList||m.nl):(m.note?[{d:m.date||m.d,t:m.note}]:[])})});
   if(d.settings)o.set=d.settings;
   if(!o.set&&Array.isArray(d.incomes)&&d.incomes.length){var inc={};
     d.incomes.forEach(function(x){if(x.category==='급여'&&x.month)inc[x.month]=+x.amount||0});
@@ -1503,7 +1583,7 @@ function render(){
   tagline();top5();incCard();cal();day();
   dd('bgsrt','정렬',['예산순','사용액순','이름순'],SRT.bg,function(v){SRT.bg=v;bgR('bgl')});
   dd('fxsrt','정렬',['금액순','이름순'],SRT.fx,function(v){SRT.fx=v;fx()});
-  bgR('bgl');bgR('cfgb');fx();buy();stk();memo();ins();doSearch();recs();cfgf();catMgr();fxMonUI();
+  bgR('bgl');budEdit();fx();buy();stk();memo();ins();doSearch();recs();cfgf();catMgr();fxMonUI();
   $('sumc').textContent='합계 '+num(othB())+'원 · 기타 '+num(TARGET-othB())+'원';
 }
 look();
@@ -1542,7 +1622,7 @@ function saveShop(x,status){if(!x.id)x.id=nid('sh');
   return fsSet('shoppingItems',x.id,{id:x.id,name:x.n,category:x.c,price:x.p||0,qty:x.q||'',
     status:status,purchaseDate:x.pd||null,fromRecipe:x.r||null,done:!!x.d})}
 function saveNote(m){if(!m.id)m.id=nid('nt');
-  return fsSet('notes',m.id,{id:m.id,date:m.d,title:m.t,source:m.s,status:m.st,note:m.note||''})}
+  return fsSet('notes',m.id,{id:m.id,date:m.d,title:m.t,source:m.s,status:m.st,noteList:m.nl||[]})}
 function saveIns(x){if(!x.id)x.id=nid('in');
   return fsSet('installments',x.id,{id:x.id,merchant:x.m,category:x.c,months:x.n,seq:x.seq,
     monthly:x.mo,memo:x.memo||'',billingDay:x.day||3,startMonth:x.sm||YM})}
@@ -1576,7 +1656,8 @@ function load(){
     r[5].forEach(function(s){var o={id:s.id,n:s.name||'',c:s.category||'기타',p:+s.price||0,
       q:s.qty||'1개',pd:s.purchaseDate||null,r:s.fromRecipe||null,d:!!s.done};
       (s.status==='IN_STOCK'?STK:BUY).push(o)});
-    MEMO=r[6].map(function(m){return{id:m.id,d:m.date||'',t:m.title||'',s:m.source||'',st:m.status||'해볼 것',note:m.note||''}});
+    MEMO=r[6].map(function(m){return{id:m.id,d:m.date||'',t:m.title||'',s:m.source||'',st:m.status||'해볼 것',
+    nl:Array.isArray(m.noteList)?m.noteList:(m.note?[{d:m.date||'',t:m.note}]:[])}});
     var st=r[7].exists?r[7].data():null;
     if(st){if(st.monthlyTarget)TARGET=+st.monthlyTarget;if(st.tagline)TAG=st.tagline;if(st.income)INCOME=st.income}
     saveCache();sync('ok','저장됨');render();
@@ -1735,6 +1816,9 @@ function backup(){
   a.href=u;a.download='가계부_백업_'+TODAY+'.json';a.click();URL.revokeObjectURL(u);
   toast('백업 파일을 내려받았습니다')}
 
+[].forEach.call(document.querySelectorAll('dialog'),function(d){
+  d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
+  d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 loadCache();render();initFB();
 </script>
 </body>
