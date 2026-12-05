@@ -286,7 +286,11 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   dialog{max-width:100%;width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:90dvh;overflow:auto}
   #fab{position:fixed;right:15px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:19;border-radius:99px;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.26);font-weight:600}
 }
-@media (min-width:721px){#fab{display:none}}
+@media (min-width:721px){
+  #fab{display:none}
+  nav{position:sticky;top:0;z-index:25;background:var(--paper);margin:14px 0 0;padding-top:10px}
+  nav::before{content:'';position:absolute;left:-30px;right:-30px;top:0;bottom:0;background:var(--paper);z-index:-1}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .inc{background:var(--card);border:1px solid var(--cbd);border-radius:var(--rad);box-shadow:var(--sh);
@@ -345,6 +349,8 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <button class="btn small" id="bakBtn">백업</button><button class="btn small" id="xlsBtn">엑셀</button><button class="btn small" id="upBtn">업로드</button><input type="file" id="upFile" accept=".json,application/json" style="display:none">
     </span>
   </div>
+
+</header>
   <nav id="nav">
     <button aria-selected="true" data-v="home"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
     <button data-v="rec"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>기록</button>
@@ -352,7 +358,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
     <button data-v="memo"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg>메모</button>
     <button data-v="cfg"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>설정</button>
   </nav>
-</header>
+
 <main>
 <!-- =============== 홈 =============== -->
 <section class="view on" id="v-home">
