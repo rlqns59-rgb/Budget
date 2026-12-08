@@ -1832,11 +1832,14 @@ function rbCloud(){
       if(u)rbPull(u).then(res);else res('login')})})}
 function rbLogin(){
   if(!rbInit())return Promise.resolve(null);
-  return RB.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+  try{RB.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
+  var pv=new firebase.auth.GoogleAuthProvider();
+  if(UEMAIL){try{pv.setCustomParameters({login_hint:UEMAIL,prompt:'select_account'})}catch(e){}}
+  return RB.auth.signInWithPopup(pv)
     .then(function(c){return c.user})
     .catch(function(e){console.error(e);
       if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){
-        RB.auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider())}
+        RB.auth.signInWithRedirect(pv)}
       return null})}
 function rbookSave(o){try{localStorage.setItem('budget-recipe-cache',JSON.stringify(
   {pantry:o.pantry||[],buy:o.buy||[],prices:o.prices||[],ts:Date.now(),src:'file'}))}catch(e){}}
@@ -1855,7 +1858,7 @@ function needBook(then){
     var c=rbCache();
     if(o==='login'){
       ask('레시피북 연결',
-        '레시피북 계정으로 한 번만 로그인하면, 이후에는 기기가 달라도 자동으로 가져옵니다.\n레시피북에서 쓰시는 Google 계정을 선택하십시오.'+
+        '레시피북은 가계부와 다른 Firebase 프로젝트라 로그인이 따로 걸려 있습니다.\n같은 Google 계정이라도 이 기기에서 한 번은 계정 선택이 필요하고, 그 뒤로는 묻지 않습니다.'+
         (c?'\n\n지금은 전에 올려둔 기록으로 가져올 수도 있습니다.':''),
         {ok:'레시피북 로그인'}).then(function(r){
         if(!r){if(c)then(c);return}
