@@ -615,7 +615,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   </details>
 </section>
 </main>
-<footer><span id="ftr">Firestore 동기화 · GitHub Pages</span></footer>
+<footer><span id="ftr">Firestore 동기화 · GitHub Pages</span> · <span id="ver"></span></footer>
 </div>
 <button class="btn primary" id="fab">+ 지출</button>
 <div id="toast"></div>
@@ -2033,6 +2033,22 @@ function backup(){
 [].forEach.call(document.querySelectorAll('dialog'),function(d){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
+/* ===== 버전 표시 · 새 버전 감지 ===== */
+var BUILD='2026-12-08 14:03';
+$('ver').textContent='v'+BUILD;
+function chkVer(){
+  if(location.protocol!=='https:')return;
+  fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()})
+    .then(function(t){
+      var m=t.match(/var BUILD='([^']+)'/);
+      if(!m||m[1]===BUILD)return;
+      $('ver').innerHTML='v'+BUILD+' · <b style="color:var(--accent)">새 버전 v'+esc(m[1])+' 있음</b>';
+      ask('새 버전이 있습니다','지금 쓰고 계신 버전: v'+BUILD+'\n올라와 있는 버전: v'+m[1]+
+        '\n\n새로고침하면 최신 화면으로 바뀝니다. 입력한 데이터는 그대로입니다.',{ok:'새로고침'})
+        .then(function(r2){if(r2)location.reload(true)})}).catch(function(){})}
+setTimeout(chkVer,2500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(chkVer,400)});
+
 loadCache();render();initFB();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(function(){});</script>
