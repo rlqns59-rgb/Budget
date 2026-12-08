@@ -356,7 +356,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
     <span class="top">
       <span class="syncdot" id="sync"><i></i>저장됨</span>
       <button class="btn small" id="setBtn">설정</button>
-      <button class="btn small" id="bakBtn">백업</button><button class="btn small" id="xlsBtn">엑셀</button><button class="btn small" id="upBtn">업로드</button><input type="file" id="upFile" accept=".json,application/json" style="display:none">
+      <button class="btn small" id="bakBtn">백업</button><button class="btn small" id="xlsBtn">엑셀</button><button class="btn small" id="upBtn">업로드</button><input type="file" id="upFile" accept=".json,application/json" style="display:none"><input type="file" id="rbFile" accept=".json,application/json" style="display:none">
     </span>
   </div>
 
@@ -1802,7 +1802,33 @@ function hist(){
   TX.forEach(function(t){var k=t.d.slice(0,7);if(h[k]&&!isFx(t.c))h[k][t.c]=(h[k][t.c]||0)+t.a});
   Object.keys(h).forEach(function(k){if(!Object.keys(h[k]).length)delete h[k]});
   return h}
-function rbook(){try{var r=localStorage.getItem('handu-recipes-v1');return r?JSON.parse(r):null}catch(e){return null}}
+function rbook(){
+  try{var r=localStorage.getItem('handu-recipes-v1');if(r){var o=JSON.parse(r);if(o)return o}}catch(e){}
+  try{var c=localStorage.getItem('budget-recipe-cache');if(c)return JSON.parse(c)}catch(e){}
+  return null}
+function rbookSave(o){try{localStorage.setItem('budget-recipe-cache',JSON.stringify(
+  {pantry:o.pantry||[],buy:o.buy||[],prices:o.prices||[],ts:Date.now(),src:'file'}))}catch(e){}}
+var RBP=null;
+function needBook(then){
+  var rb=rbook(),n=rb?((rb.pantry||[]).length+(rb.buy||[]).length+(rb.prices||[]).length):0;
+  if(rb&&n){then(rb);return}
+  RBP=then;
+  ask('레시피북 기록을 찾지 못했습니다',
+    (rb?'레시피북 데이터는 있으나 장볼 목록·식자재·가격이 모두 비어 있습니다.'
+       :'이 브라우저에 레시피북 기록이 없습니다.')+
+    '\n\n홈 화면 앱으로 설치해 쓰시거나 다른 기기·브라우저에서 레시피북을 쓰셨다면 저장소가 분리되어 읽을 수 없습니다.\n'+
+    '레시피북에서 백업 파일을 내려받아 올리면 가져올 수 있습니다. 한 번 올리면 가계부에 보관되어 다음부터는 바로 됩니다.',
+    {ok:'백업 파일 고르기'}).then(function(r){if(r)$('rbFile').click();else RBP=null})}
+$('rbFile').onchange=function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var o=null;try{o=JSON.parse(rd.result)}catch(err){}
+    if(!o||(!o.pantry&&!o.buy&&!o.prices)){toast('레시피북 백업 파일이 아닙니다');RBP=null;return}
+    rbookSave(o);
+    toast('레시피북 기록을 불러왔습니다 (식자재 '+((o.pantry||[]).length)+'종 · 장볼 '+((o.buy||[]).length)+'건)');
+    var f2=RBP;RBP=null;if(f2)setTimeout(function(){f2(rbook())},300)};
+  rd.readAsText(f,'utf-8');e.target.value=''};
 function doSearch(){
   var q=($('sq').value||'').trim();
   dd('ssrt','정렬',['날짜','금액'],SRT.s,function(v){SRT.s=v;doSearch()});
@@ -1840,13 +1866,12 @@ function doSearch(){
 function pnSplit(v){
   var t=String(v||'').trim(),m=t.match(/^(.*\S)\s+([0-9][0-9.]*\s*[가-힣a-zA-Z]{0,4})$/);
   return m?[m[1],m[2].replace(/\s+/g,'')]:[t,'']}
-function importPantry(){
-  var rb=rbook();
-  if(!rb){toast('레시피북 데이터를 찾지 못했습니다');return}
+function importPantry(){needBook(doPantry)}
+function doPantry(rb){
   var list=(rb.pantry||[]).map(pnSplit).filter(function(x){return x[0]}),
     add=list.filter(function(x){return !STK.some(function(y){
       return String(y.n).replace(/\s+/g,'')===x[0].replace(/\s+/g,'')})});
-  if(!list.length){toast('레시피북에 등록된 식자재가 없습니다');return}
+  if(!list.length){toast('레시피북 "내 식자재"가 비어 있습니다');return}
   if(!add.length){toast('이미 모두 들어와 있습니다 ('+list.length+'종)');return}
   ask('레시피북 식자재 가져오기','식비 카테고리로 재고에 넣습니다. 이미 있는 것은 건너뜁니다.',
     {ok:add.length+'종 가져오기',list:add.slice(0,20).map(function(x){return [x[0],x[1]||'수량 미정']})
@@ -1857,17 +1882,17 @@ function importPantry(){
       STK.unshift(o);return saveShop(o,'IN_STOCK')});
     Promise.all(jobs).then(function(){stk();toast(add.length+'종을 가져왔습니다')})})}
 $('stimp').onclick=function(e){e.preventDefault();importPantry()};
-function importRecipe(){
-  var rb=rbook();
-  if(!rb){toast('레시피북 데이터를 찾지 못했습니다');return}
+function importRecipe(){needBook(doBuy)}
+function doBuy(rb){
   var list=(rb.buy||[]).filter(function(b){return !b.d}),add=0;
+  if(!list.length){toast('레시피북 "장볼 목록"이 비어 있습니다');return}
   list.forEach(function(b){
     var nm=String(b.n||'').trim();if(!nm)return;
     if(BUY.some(function(x){return x.n.replace(/\s+/g,'')===nm.replace(/\s+/g,'')}))return;
     var pr=0;(rb.prices||[]).forEach(function(p){
       if(String(p.n||'').replace(/\s+/g,'')===nm.replace(/\s+/g,'').slice(0,String(p.n).length))pr=+p.p||0});
     var o={n:nm,c:'식비',p:pr,r:'레시피북'};BUY.push(o);saveShop(o,'TO_BUY');add++});
-  buy();toast(add?add+'건을 가져왔습니다':'새로 가져올 항목이 없습니다');
+  buy();toast(add?add+'건을 가져왔습니다':'이미 모두 들어와 있습니다 ('+list.length+'건)');
 }
 
 /* ============ 1회성 데이터 정리 ============ */
