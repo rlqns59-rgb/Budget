@@ -1802,23 +1802,74 @@ function hist(){
   TX.forEach(function(t){var k=t.d.slice(0,7);if(h[k]&&!isFx(t.c))h[k][t.c]=(h[k][t.c]||0)+t.a});
   Object.keys(h).forEach(function(k){if(!Object.keys(h[k]).length)delete h[k]});
   return h}
-function rbook(){
-  try{var r=localStorage.getItem('handu-recipes-v1');if(r){var o=JSON.parse(r);if(o)return o}}catch(e){}
-  try{var c=localStorage.getItem('budget-recipe-cache');if(c)return JSON.parse(c)}catch(e){}
-  return null}
+function rbHas(o){return !!(o&&((o.pantry||[]).length||(o.buy||[]).length||(o.prices||[]).length))}
+function rbLocal(){try{var r=localStorage.getItem('handu-recipes-v1');if(r){var o=JSON.parse(r);if(rbHas(o))return o}}catch(e){}return null}
+function rbCache(){try{var c=localStorage.getItem('budget-recipe-cache');if(c){var o=JSON.parse(c);if(rbHas(o))return o}}catch(e){}return null}
+function rbook(){return rbLocal()||rbCache()}
+/* 레시피북 클라우드 (recipe-8e07d) 직접 읽기 */
+var RB_CFG={apiKey:"AIzaSyAyDAUGmQgUyoEIx4mKaBIgXETOpdOEVoY",authDomain:"recipe-8e07d.firebaseapp.com",
+  projectId:"recipe-8e07d",storageBucket:"recipe-8e07d.firebasestorage.app",
+  messagingSenderId:"435237213633",appId:"1:435237213633:web:4a5b8a44bb0bf57bbecb40"};
+var RB={app:null,db:null,auth:null};
+function rbInit(){
+  if(RB.app)return 1;
+  if(typeof firebase==='undefined')return 0;
+  try{RB.app=firebase.initializeApp(RB_CFG,'recipe');
+    RB.db=firebase.firestore(RB.app);RB.auth=firebase.auth(RB.app);return 1}catch(e){console.error(e);return 0}}
+function rbPull(u){
+  return RB.db.collection('recipebook').doc(u.uid).get().then(function(d){
+    if(!d.exists)return 'empty';
+    var o=null;try{o=JSON.parse(d.data().data)}catch(e){}
+    if(!rbHas(o))return 'empty';
+    rbookSave(o);return o}).catch(function(e){console.error(e);return 'error'})}
+function rbCloud(){
+  return new Promise(function(res){
+    if(!rbInit())return res('error');
+    if(RB.auth.currentUser)return rbPull(RB.auth.currentUser).then(res);
+    var done=0,t=setTimeout(function(){if(!done){done=1;res('login')}},4000);
+    RB.auth.onAuthStateChanged(function(u){
+      if(done)return;done=1;clearTimeout(t);
+      if(u)rbPull(u).then(res);else res('login')})})}
+function rbLogin(){
+  if(!rbInit())return Promise.resolve(null);
+  return RB.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+    .then(function(c){return c.user})
+    .catch(function(e){console.error(e);
+      if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){
+        RB.auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider())}
+      return null})}
 function rbookSave(o){try{localStorage.setItem('budget-recipe-cache',JSON.stringify(
   {pantry:o.pantry||[],buy:o.buy||[],prices:o.prices||[],ts:Date.now(),src:'file'}))}catch(e){}}
 var RBP=null;
-function needBook(then){
-  var rb=rbook(),n=rb?((rb.pantry||[]).length+(rb.buy||[]).length+(rb.prices||[]).length):0;
-  if(rb&&n){then(rb);return}
+function fileWay(then,msg){
   RBP=then;
-  ask('레시피북 기록을 찾지 못했습니다',
-    (rb?'레시피북 데이터는 있으나 장볼 목록·식자재·가격이 모두 비어 있습니다.'
-       :'이 브라우저에 레시피북 기록이 없습니다.')+
-    '\n\n홈 화면 앱으로 설치해 쓰시거나 다른 기기·브라우저에서 레시피북을 쓰셨다면 저장소가 분리되어 읽을 수 없습니다.\n'+
-    '레시피북에서 백업 파일을 내려받아 올리면 가져올 수 있습니다. 한 번 올리면 가계부에 보관되어 다음부터는 바로 됩니다.',
-    {ok:'백업 파일 고르기'}).then(function(r){if(r)$('rbFile').click();else RBP=null})}
+  ask('레시피북 백업 파일로 가져오기',msg+
+    '\n\n레시피북 상단 백업 버튼으로 파일을 내려받아 올리면 됩니다.',{ok:'파일 고르기'})
+    .then(function(r){if(r)$('rbFile').click();else RBP=null})}
+function needBook(then){
+  var lo=rbLocal();
+  if(lo){then(lo);return}
+  toast('레시피북에서 불러오는 중…');
+  rbCloud().then(function(o){
+    if(o&&typeof o==='object'){toast('레시피북 클라우드에서 불러왔습니다');then(o);return}
+    var c=rbCache();
+    if(o==='login'){
+      ask('레시피북 연결',
+        '레시피북 계정으로 한 번만 로그인하면, 이후에는 기기가 달라도 자동으로 가져옵니다.\n레시피북에서 쓰시는 Google 계정을 선택하십시오.'+
+        (c?'\n\n지금은 전에 올려둔 기록으로 가져올 수도 있습니다.':''),
+        {ok:'레시피북 로그인'}).then(function(r){
+        if(!r){if(c)then(c);return}
+        rbLogin().then(function(u){
+          if(!u){toast('로그인하지 못했습니다');if(c)then(c);return}
+          rbPull(u).then(function(o2){
+            if(o2&&typeof o2==='object'){toast('레시피북을 연결했습니다');then(o2)}
+            else if(c){toast('전에 올려둔 기록을 씁니다');then(c)}
+            else fileWay(then,o2==='empty'?'로그인은 됐지만 레시피북 클라우드가 비어 있습니다.'
+              :'로그인은 됐지만 레시피북 기록을 읽지 못했습니다.')})})});
+      return}
+    if(c){toast('전에 올려둔 레시피북 기록을 씁니다');then(c);return}
+    fileWay(then,o==='empty'?'레시피북 클라우드에 저장된 기록이 비어 있습니다.'
+      :'레시피북 기록을 읽지 못했습니다.')})}
 $('rbFile').onchange=function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
   var rd=new FileReader();
