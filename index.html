@@ -1805,6 +1805,8 @@ function rbHas(o){return !!(o&&((o.pantry||[]).length||(o.buy||[]).length||(o.pr
 function rbLocal(){try{var r=localStorage.getItem('handu-recipes-v1');if(r){var o=JSON.parse(r);if(rbHas(o))return o}}catch(e){}return null}
 function rbCache(){try{var c=localStorage.getItem('budget-recipe-cache');if(c){var o=JSON.parse(c);if(rbHas(o))return o}}catch(e){}return null}
 function rbook(){return rbLocal()||rbCache()}
+function rbookSave(o){try{localStorage.setItem('budget-recipe-cache',JSON.stringify(
+  {pantry:o.pantry||[],buy:o.buy||[],prices:o.prices||[],ts:+o.ts||Date.now()}))}catch(e){}}
 /* 레시피북 클라우드 (recipe-8e07d) 직접 읽기 */
 var RB_CFG={apiKey:"AIzaSyAyDAUGmQgUyoEIx4mKaBIgXETOpdOEVoY",authDomain:"recipe-8e07d.firebaseapp.com",
   projectId:"recipe-8e07d",storageBucket:"recipe-8e07d.firebasestorage.app",
@@ -1820,7 +1822,8 @@ function rbPull(u){
     if(!d.exists)return 'empty';
     var o=null;try{o=JSON.parse(d.data().data)}catch(e){}
     if(!rbHas(o))return 'empty';
-    rbookSave(o);return o}).catch(function(e){console.error(e);return 'error'})}
+    try{rbookSave(o)}catch(e){console.error('cache',e)}
+    return o}).catch(function(e){console.error('rbPull',e);return 'error'})}
 function rbCloud(){
   return new Promise(function(res){
     if(!rbInit())return res('error');
@@ -1933,45 +1936,57 @@ function rbRun(p){
   Promise.all(jobs).then(function(){buy();stk();
     toast('재고 '+p.newPan.length+'종 · 살 것 '+p.newBuy.length+'건을 가져왔습니다')})}
 var RBCUR=null;
+function tsTxt(t){if(!t)return '';
+  try{return new Date(+t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 function rbShow(rb,where){
-  RBCUR=rb;var p=rbPlan(rb),n=p.newPan.length+p.newBuy.length;
-  var L=[['읽은 곳',where],
-    ['내 식자재 → 재고',p.pan.length+'종 중 새로 '+p.newPan.length+'종'],
-    ['장볼 목록 → 살 것',p.buy.length+'건 중 새로 '+p.newBuy.length+'건']];
-  if(p.prices)L.push(['가격 기록',p.prices+'건 (품목 검색에 사용)']);
+  RBCUR=rb;var p=rbPlan(rb),n=p.newPan.length+p.newBuy.length,
+    dupP=p.pan.length-p.newPan.length,dupB=p.buy.length-p.newBuy.length;
+  var head='읽은 곳: '+where+(rb&&rb.ts?' ('+tsTxt(rb.ts)+' 기준)':'');
+  var L=[['레시피북 내 식자재',p.pan.length+'종'],
+         ['이미 재고에 있음',dupP+'종'],
+         ['새로 가져올 식자재',p.newPan.length+'종'],
+         ['레시피북 장볼 목록',p.buy.length+'건'],
+         ['이미 살 것에 있음',dupB+'건'],
+         ['새로 가져올 장볼',p.newBuy.length+'건']];
   if(!p.pan.length&&!p.buy.length){
-    ask('레시피북에서 가져오기','레시피북에 등록된 식자재와 장볼 목록이 모두 비어 있습니다.\n레시피북에서 먼저 담아 주십시오.',
-      {ok:'확인',list:L});return}
-  if(!n){ask('레시피북에서 가져오기','새로 가져올 항목이 없습니다. 모두 들어와 있습니다.',{ok:'확인',list:L});return}
-  var pv=p.newPan.slice(0,8).map(function(x){return ['재고 · '+x[0],x[1]||'수량 미정']})
-    .concat(p.newBuy.slice(0,8).map(function(b){return ['살 것 · '+b.n,b.s||'']}));
-  if(n>16)pv.push(['외 '+(n-16)+'건','']);
-  ask('레시피북에서 가져오기','읽은 곳: '+where+'\n식자재 '+p.pan.length+'종 · 장볼 '+p.buy.length+'건 중 새로 '+n+'건을 가져옵니다.',
+    ask('레시피북에서 가져오기',head+'\n\n레시피북에 등록된 식자재와 장볼 목록이 모두 비어 있습니다.\n다른 기기에서 쓰셨다면 아래를 눌러 클라우드에서 다시 받아 보십시오.',
+      {ok:'클라우드에서 다시 받기',list:L}).then(function(r){if(r)rbGo(1)});return}
+  if(!n){ask('레시피북에서 가져오기',head+'\n\n새로 가져올 항목이 없습니다. 레시피북에 있는 것이 모두 들어와 있습니다.',
+    {ok:'클라우드에서 다시 받기',list:L}).then(function(r){if(r)rbGo(1)});return}
+  var pv=p.newPan.map(function(x){return ['재고 · '+x[0],x[1]||'수량 미정']})
+    .concat(p.newBuy.map(function(b){return ['살 것 · '+b.n,b.s||'']}));
+  ask('레시피북에서 가져오기',head+'\n\n식자재 '+p.pan.length+'종 · 장볼 '+p.buy.length+'건 중 새로 '+n+'건을 가져옵니다.'+
+    ((dupP||dupB)?'\n이미 들어와 있는 '+(dupP+dupB)+'건은 건너뜁니다.':''),
     {ok:n+'건 가져오기',list:pv}).then(function(r){if(r)rbRun(p)})}
-function rbGo(){
-  var lo=rbLocal();
-  if(lo){rbShow(lo,'이 브라우저');return}
-  var rawLocal=null;try{rawLocal=JSON.parse(localStorage.getItem('handu-recipes-v1'))}catch(e){}
-  if(rawLocal){rbShow(rawLocal,'이 브라우저');return}
-  toast('레시피북에서 불러오는 중…');
+function rbRaw(){try{var r=localStorage.getItem('handu-recipes-v1');if(r)return JSON.parse(r)}catch(e){}return null}
+function pickSrc(lo,cl,ca){
+  var c=[];
+  if(lo)c.push({o:lo,w:'이 브라우저',t:+lo.ts||0});
+  if(cl&&typeof cl==='object')c.push({o:cl,w:'레시피북 클라우드',t:+cl.ts||0});
+  if(ca)c.push({o:ca,w:'전에 가져온 기록',t:+ca.ts||0});
+  if(!c.length)return null;
+  c.sort(function(a,b){return b.t-a.t});return c[0]}
+function rbGo(force){
+  var lo=force?null:rbRaw(),ca=force?null:rbCache();
+  toast('레시피북 확인 중…');
   rbCloud().then(function(o){
-    if(o&&typeof o==='object'){rbShow(o,'레시피북 클라우드');return}
-    var c=rbCache();
+    if(o&&typeof o==='object'){var b=pickSrc(lo,o,ca);rbShow(b.o,b.w);return}
+    var alt=pickSrc(lo,null,ca);
     if(o==='login'){
       ask('레시피북 연결',
-        '레시피북은 가계부와 다른 Firebase 프로젝트라 로그인이 따로 걸려 있습니다.\n같은 Google 계정이라도 이 기기에서 한 번은 선택이 필요하고, 그 뒤로는 묻지 않습니다.'+
+        '레시피북 최신 내용을 받으려면 한 번 로그인해야 합니다.\n가계부와 다른 Firebase 프로젝트라 같은 Google 계정이라도 이 기기에서 한 번은 선택이 필요하고, 그 뒤로는 묻지 않습니다.'+
         (standalone()?'\n\n설치한 앱이라 로그인 화면으로 이동했다가 돌아옵니다.':'')+
-        (c?'\n\n취소하면 전에 가져온 기록으로 진행합니다.':''),
+        (alt?'\n\n취소하면 이 기기에 남은 사본으로 진행합니다. 오래된 내용일 수 있습니다.':''),
         {ok:'레시피북 로그인'}).then(function(r){
-        if(!r){if(c)rbShow(c,'전에 가져온 기록');return}
+        if(!r){if(alt)rbShow(alt.o,alt.w+' · 오래된 사본일 수 있음');return}
         rbLogin().then(function(u){
-          if(!u){toast('로그인하지 못했습니다');if(c)rbShow(c,'전에 가져온 기록');return}
+          if(!u){toast('로그인하지 못했습니다');if(alt)rbShow(alt.o,alt.w);return}
           rbPull(u).then(function(o2){
-            if(o2&&typeof o2==='object')rbShow(o2,'레시피북 클라우드');
-            else if(c)rbShow(c,'전에 가져온 기록');
+            if(o2&&typeof o2==='object'){var b2=pickSrc(lo,o2,ca);rbShow(b2.o,b2.w)}
+            else if(alt)rbShow(alt.o,alt.w);
             else fileWay('로그인은 됐지만 레시피북 기록을 읽지 못했습니다.')})})});
       return}
-    if(c){rbShow(c,'전에 가져온 기록');return}
+    if(alt){rbShow(alt.o,alt.w);return}
     fileWay(o==='empty'?'레시피북 클라우드에 저장된 기록이 비어 있습니다.':'레시피북 기록을 읽지 못했습니다.')})}
 function fileWay(msg){
   ask('레시피북 백업 파일로 가져오기',msg+'\n\n레시피북 상단 백업 버튼으로 파일을 내려받아 올리면 됩니다.',
@@ -2064,7 +2079,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-08 14:06';
+var BUILD='2026-12-08 14:15';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
