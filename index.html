@@ -107,7 +107,8 @@ details.sec>summary:hover{background:var(--press)}
 .sum{flex:none;font-size:.84rem;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;font-family:var(--sans);margin-left:auto}
 .bd{padding:0 16px 15px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.calgrid{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;align-items:start}
+.calgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+.calgrid>div{min-width:0}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-width:0}
 .cal .dow{text-align:center;font-size:.7rem;color:var(--soft);padding:1px 0}
 .cal .d{aspect-ratio:1;border:1px solid transparent;border-radius:9px;background:var(--press);padding:3px 2px;
@@ -279,7 +280,14 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   main{padding:12px 0 96px}
   footer{padding:8px 0 calc(96px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
-  .calgrid{grid-template-columns:1fr;gap:12px}
+  .calgrid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .cal{gap:2px}
+  .cal .d{padding:2px 1px}
+  .cal .d .n{font-size:.66rem}
+  .cal .d .a{font-size:.6rem;letter-spacing:-.07em}
+  .cal .d .af{font-size:.5rem}
+  .cal .dow{font-size:.64rem}
+  #txf>*{min-width:0}
   .two,.bg{columns:1}
   .top5{padding:11px 13px}
   .t5v .n{font-size:1.35rem}
@@ -292,8 +300,8 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   .g3{grid-template-columns:58px 1fr auto;gap:6px;font-size:.84rem}
   .g4{grid-template-columns:70px 1fr 46px auto auto;gap:6px;font-size:.84rem}
   .cat{width:58px;font-size:.68rem}
-  .cal .d{min-height:46px;border-radius:8px}
-  .stamp{width:21px;height:21px;font-size:.37rem}
+  .cal .d{aspect-ratio:auto;height:46px;min-height:0;border-radius:7px}
+  .stamp{width:19px;height:19px;font-size:.34rem}
   dialog{max-width:100%;width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:90dvh;overflow:auto}
   #fab{position:fixed;right:15px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:19;border-radius:99px;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.26);font-weight:600}
 }
@@ -2087,7 +2095,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-09 11:38';
+var BUILD='2026-12-09 13:09';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
