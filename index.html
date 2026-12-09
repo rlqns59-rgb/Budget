@@ -108,14 +108,15 @@ details.sec>summary:hover{background:var(--press)}
 .bd{padding:0 16px 15px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .calgrid{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;align-items:start}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-width:0}
 .cal .dow{text-align:center;font-size:.7rem;color:var(--soft);padding:1px 0}
 .cal .d{aspect-ratio:1;border:1px solid transparent;border-radius:9px;background:var(--press);padding:3px 2px;
-  cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.1s;min-height:50px;position:relative;overflow:hidden}
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.1s;min-height:50px;min-width:0;position:relative;overflow:hidden}
 .cal .d:hover{border-color:var(--accent)}
 .cal .d.e{background:transparent;pointer-events:none}
 .cal .d .n{font-size:.74rem;color:var(--soft);line-height:1.25}
 .cal .d .a{font-size:.68rem;font-weight:700;letter-spacing:-.05em;line-height:1.1;font-variant-numeric:tabular-nums}
+.cal .d .a,.cal .d .af{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal .d .af{font-size:.56rem;color:var(--soft);letter-spacing:-.06em;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:1px}
 .cal .d.sel .af{color:var(--accent-ink);opacity:.85}
 .cal .d.today .n{color:var(--accent);font-weight:700}
@@ -2086,7 +2087,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-09 09:07';
+var BUILD='2026-12-09 11:38';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
