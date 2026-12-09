@@ -965,7 +965,7 @@ function stk(){
   var vis=STK.filter(function(s){return FIL.stk==='전체'||s.c===FIL.stk});
   $('stkl').innerHTML=vis.map(function(s){var i=STK.indexOf(s);
     return '<li><span class="cat">'+esc(s.c)+'</span><button class="nm" data-sh="S'+i+'">'+esc(s.n)+'<span class="ed">✎</span>'+
-      ' <span class="sub">'+esc(s.d||'')+(s.d?' 구매':'')+'</span></button>'+
+      ' <span class="sub">'+(s.pd?esc(String(s.pd).slice(5).replace('-','/'))+' 구매':'')+'</span></button>'+
       '<button class="nm" data-sh="S'+i+'" style="flex:none;font-weight:600">'+esc(s.q)+'</button>'+
       '<button class="act" data-sb="'+i+'" title="살 것으로">↩</button>'+
       '<button class="act" data-sr="'+i+'">✕</button></li>'}).join('')||'<li class="empty">비어 있습니다</li>';
@@ -1077,7 +1077,7 @@ $('b2form').onsubmit=function(e){e.preventDefault();if(!$('b2n').value)return;
   var o={n:$('b2n').value,c:$('b2c2').value,p:mval($('b2a'))};BUY.push(o);saveShop(o,'TO_BUY');
   $('b2n').value='';$('b2a').value='';buy()};
 $('stform').onsubmit=function(e){e.preventDefault();if(!$('stn').value)return;
-  var o={n:$('stn').value,q:$('stq').value||'1개',c:$('stc').value,pd:TODAY,d:TODAY.slice(5).replace('-','/')};
+  var o={n:$('stn').value,q:$('stq').value||'1개',c:$('stc').value,pd:TODAY};
   STK.unshift(o);saveShop(o,'IN_STOCK');$('stn').value='';$('stq').value='';stk()};
 $('mf').onsubmit=function(e){e.preventDefault();if(!$('mt').value)return;
   var m={t:$('mt').value,s:$('ms').value||'메모',d:$('md').value||TODAY,st:'해볼 것'};
@@ -1334,7 +1334,7 @@ $('hDel').onclick=function(){if(!SHC)return;var o=SHC.o,a=SHC.from==='B'?BUY:STK
     if(o.id)fsDel('shoppingItems',o.id);a.splice(a.indexOf(o),1);
     $('shDlg').close();buy();stk();toast('삭제했습니다')})};
 $('hMove').onclick=function(){if(!SHC)return;var o=SHC.o;
-  if(SHC.from==='B'){var n2={n:o.n,c:o.c,q:'1개',pd:TODAY,d:TODAY.slice(5).replace('-','/')};
+  if(SHC.from==='B'){var n2={n:o.n,c:o.c,q:'1개',pd:TODAY};
     STK.unshift(n2);saveShop(n2,'IN_STOCK');
     if(o.id)fsDel('shoppingItems',o.id);BUY.splice(BUY.indexOf(o),1);toast('재고로 보냈습니다')}
   else{var b2={n:o.n,c:o.c,p:0};BUY.push(b2);saveShop(b2,'TO_BUY');
@@ -1850,6 +1850,13 @@ function rbLogin(){
     .then(function(c){try{sessionStorage.removeItem('rb-redirect')}catch(e){}return c.user})
     .catch(function(e){console.error('rbLogin',e);
       var cd=e&&e.code||'';
+      if(cd==='auth/unauthorized-domain'){
+        ask('이 주소에서는 레시피북 로그인이 막혀 있습니다',
+          '지금 주소: '+location.hostname+'\n\n레시피북 Firebase(recipe-8e07d)의 승인된 도메인에 이 주소가 없습니다.\n'+
+          'rlqns59-rgb.github.io 주소로 가계부를 열면 바로 됩니다.\n\n'+
+          '이 주소를 계속 쓰시려면 Firebase 콘솔 → recipe-8e07d → Authentication → Settings → 승인된 도메인에 '+
+          location.hostname+' 을 추가하십시오.',{ok:'확인'});
+        return null}
       if(cd==='auth/cancelled-popup-request'||cd==='auth/popup-closed-by-user'){
         try{sessionStorage.removeItem('rb-redirect')}catch(e2){}return null}
       toast('팝업이 막혀 전환 방식으로 진행합니다');
@@ -1927,7 +1934,7 @@ function rbPlan(rb){
 function rbRun(p){
   var jobs=[];
   p.newPan.forEach(function(x){
-    var o={n:x[0],q:x[1]||'1개',c:'식비',pd:TODAY,d:TODAY.slice(5).replace('-','/')};
+    var o={n:x[0],q:x[1]||'1개',c:'식비',pd:TODAY};
     STK.unshift(o);jobs.push(saveShop(o,'IN_STOCK'))});
   p.newBuy.forEach(function(b){
     var pr=0;(RBCUR&&RBCUR.prices||[]).forEach(function(q){if(nrm(q.n)&&nrm(b.n).indexOf(nrm(q.n))===0)pr=+q.p||0});
@@ -2079,7 +2086,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-08 14:15';
+var BUILD='2026-12-09 09:07';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
