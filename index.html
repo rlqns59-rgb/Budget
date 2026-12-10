@@ -324,6 +324,12 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
 .rep h4{margin:15px 0 5px;font-size:.89rem;font-family:var(--serif);font-weight:var(--tw);display:flex;align-items:center;gap:7px}
 .rep h4:first-child{margin-top:0}
 .rep h4 .s{margin-left:auto;font-size:.78rem;color:var(--soft);font-weight:400;font-family:var(--sans);font-variant-numeric:tabular-nums}
+.bkr{display:grid;grid-template-columns:1fr 64px auto;gap:8px;font-size:.85rem;padding:7px 0;border-bottom:1px solid var(--line);align-items:center}
+.bkr .a{text-align:right;color:var(--mut)}
+.bkr .s{color:var(--mut);font-size:.78rem}
+.bkh{font-weight:700;margin:14px 0 4px;font-size:.9rem}
+.bkn{color:var(--mut);font-size:.82rem;padding:8px 0}
+.bkw{background:#fdf3e7;border:1px solid #e8c89a;border-radius:8px;padding:9px 11px;font-size:.82rem;margin:10px 0;line-height:1.5}
 .rpr{display:grid;grid-template-columns:1fr 86px 46px;gap:8px;font-size:.85rem;padding:4px 0;border-bottom:1px solid var(--line);align-items:center}
 .rpr .a{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
 .rpr .p{font-variant-numeric:tabular-nums;color:var(--soft);font-size:.77rem;text-align:right}
@@ -720,6 +726,10 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   <h2>백업 불러오기<button class="btn small x" onclick="upDlg.close()">닫기</button></h2>
   <div id="upb"></div>
 </div></dialog>
+<dialog id="bkDlg"><div class="dlg rep" style="max-height:84vh;overflow:auto">
+  <h2>백업<button class="btn small x" onclick="bkDlg.close()">닫기</button></h2>
+  <div id="bkb"></div>
+</div></dialog>
 <dialog id="migDlg"><div class="dlg rep" style="max-height:84vh;overflow:auto">
   <h2>데이터 정리<button class="btn small x" onclick="migDlg.close()">닫기</button></h2>
   <div id="migb"></div>
@@ -797,7 +807,7 @@ $('setDlg').addEventListener('click',function(e){var b=e.target.closest('[data-s
   if(b.dataset.sty)S.sty=b.dataset.sty;if(b.dataset.pal)S.pal=b.dataset.pal;
   if(b.dataset.dark!=null)S.dark=+b.dataset.dark;look()});
 $('setBtn').onclick=function(){$('setDlg').showModal()};
-$('bakBtn').onclick=function(){backup()};
+$('bakBtn').onclick=function(){bkShow()};
 
 /* ===== 네비 ===== */
 $('nav').addEventListener('click',function(e){var b=e.target.closest('button[data-v]');if(!b)return;
@@ -1777,7 +1787,7 @@ function load(){
     nl:Array.isArray(m.noteList)?m.noteList:(m.note?[{d:m.date||'',t:m.note}]:[])}});
     var st=r[7].exists?r[7].data():null;
     if(st){if(st.monthlyTarget)TARGET=+st.monthlyTarget;if(st.tagline)TAG=st.tagline;if(st.income)INCOME=st.income}
-    saveCache();sync('ok','저장됨');render();
+    saveCache();sync('ok','저장됨');render();bkAuto();
   }).catch(function(e){console.error(e);sync('err','불러오기 실패');
     toast('데이터를 불러오지 못했습니다 — 캐시로 표시합니다')});
 }
@@ -2083,6 +2093,170 @@ function migRun(p){
     .catch(function(e){console.error(e);toast('일부 작업이 실패했습니다 — 콘솔을 확인하십시오')})}
 
 /* ============ 백업 ============ */
+/* ===== 자동 백업 · 복원 ===== */
+var BKL='budget-backups-v1',BKD='budget-bk-day',BKMAX=7,BKCMAX=14;
+var BKERR='',BKCLOUD=[],BKARM='';
+function bkData(){return{exportedAt:new Date().toISOString(),version:2,
+  data:{categories:CATS,transactions:TX.map(fromTx),budgets:BUD,fixedItems:FIXED,
+    installments:INS,shopping:BUY,stock:STK,notes:MEMO,
+    settings:{monthlyTarget:TARGET,tagline:TAG,income:INCOME}}}}
+function bkSum(o){var t=(o.data&&o.data.transactions)||[];
+  return{n:t.length,sum:t.reduce(function(a,x){return a+(+x.amount||0)},0)}}
+function bkHash(o){var t=JSON.stringify(o.data),h=0,i;
+  for(i=0;i<t.length;i++)h=((h<<5)-h+t.charCodeAt(i))|0;
+  return String(h)+'_'+t.length}
+function bkTxt(iso){if(!iso)return '';
+  try{return new Date(iso).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+  catch(e){return String(iso).slice(0,16)}}
+function bkKind(k){return k==='auto'?'자동':k==='manual'?'수동':k==='pre'?'복원 전':'백업'}
+function bkLoc(){try{var r=localStorage.getItem(BKL),a=r?JSON.parse(r):[];return Array.isArray(a)?a:[]}catch(e){return []}}
+function bkLocPut(e){var a=bkLoc();a.unshift(e);a=a.slice(0,BKMAX);
+  while(a.length){try{localStorage.setItem(BKL,JSON.stringify(a));return a}catch(err){a.pop()}}
+  return []}
+function bkCloudGet(){if(!DB)return Promise.resolve([]);
+  return DB.collection('budget_backups').get().then(function(q){var a=[];
+    q.forEach(function(d){var o=d.data()||{};
+      a.push({id:d.id,at:o.at||'',kind:o.kind||'auto',n:+o.n||0,sum:+o.sum||0})});
+    a.sort(function(x,y){return (y.at||'').localeCompare(x.at||'')});BKERR='';return a})
+  .catch(function(e){console.error('bkCloudGet',e);BKERR=(e&&e.code)||'error';return []})}
+function bkCloudTrim(){
+  return DB.collection('budget_backups').get().then(function(q){var a=[];
+    q.forEach(function(d){a.push({id:d.id,at:(d.data()||{}).at||''})});
+    a.sort(function(x,y){return (y.at||'').localeCompare(x.at||'')});
+    return Promise.all(a.slice(BKCMAX).map(function(x){
+      return DB.collection('budget_backups').doc(x.id).delete()}))}).catch(function(){})}
+function bkCloudPut(o,kind,h){if(!DB)return Promise.resolve('no-db');
+  var m=bkSum(o);
+  return DB.collection('budget_backups').doc('bk_'+Date.now()).set({
+    at:o.exportedAt,kind:kind,n:m.n,sum:m.sum,hash:h,data:JSON.stringify(o)})
+  .then(function(){BKERR='';return bkCloudTrim()}).then(function(){return 'ok'})
+  .catch(function(e){console.error('bkCloudPut',e);BKERR=(e&&e.code)||'error';return BKERR})}
+function bkRun(kind,force){
+  var o=bkData(),h=bkHash(o),a=bkLoc();
+  if(!force&&a.length&&a[0].hash===h)return Promise.resolve('same');
+  var m=bkSum(o);
+  bkLocPut({at:o.exportedAt,kind:kind,n:m.n,sum:m.sum,hash:h,data:o});
+  return bkCloudPut(o,kind,h)}
+function bkAuto(){var d='';try{d=localStorage.getItem(BKD)||''}catch(e){}
+  if(d===TODAY)return;
+  try{localStorage.setItem(BKD,TODAY)}catch(e){}
+  bkRun('auto')}
+/* 복원 계획 — 백업 이후 생긴 것은 남긴다 */
+function bkTime(id,fb){var m=String(id||'').match(/_(\d{13})(?:_|$)/);
+  if(m)return +m[1];
+  if(fb){var t=Date.parse(fb);if(!isNaN(t))return t}
+  return null}
+function bkPlanAll(bk){
+  var d=(bk&&bk.data)||{},cut=Date.parse(bk&&bk.exportedAt)||0;
+  function plan(cur,bak,fbf){
+    var inb={},keep=0,del=[];
+    (bak||[]).forEach(function(x){if(x&&x.id!=null)inb[String(x.id)]=1});
+    (cur||[]).forEach(function(x){if(!x||inb[String(x.id)])return;
+      var ts=bkTime(x.id,fbf?fbf(x):null);
+      if(ts===null||ts>cut)keep++;else del.push(x)});
+    return{keep:keep,del:del}}
+  return{cut:cut,res:(d.transactions||[]).length,
+    tx:plan(TX,d.transactions,function(x){return x.dt}),
+    fix:plan(FIXED,d.fixedItems),ins:plan(INS,d.installments),
+    buy:plan(BUY,d.shopping),stk:plan(STK,d.stock),memo:plan(MEMO,d.notes)}}
+function bkDels(p){return p.tx.del.length+p.fix.del.length+p.ins.del.length+
+  p.buy.del.length+p.stk.del.length+p.memo.del.length}
+function bkKeeps(p){return p.tx.keep+p.fix.keep+p.ins.keep+p.buy.keep+p.stk.keep+p.memo.keep}
+function bkOps(bk,p){
+  var d=(bk&&bk.data)||{},ops=[],k2,q;
+  (d.categories||[]).forEach(function(c){var k=c&&(c.k||c.key||c.l||c.label);if(!k)return;
+    ops.push({col:'categories',id:k,obj:{key:k,label:c.l||c.label||k,
+      color:c.color||'#6C9BD1',isFixed:!!(c.f||c.isFixed)}})});
+  (d.transactions||[]).forEach(function(t){if(t&&t.id)ops.push({col:'transactions',id:t.id,obj:t})});
+  var b=d.budgets||{};
+  for(k2 in b){q=k2.split('|');if(q.length===2)
+    ops.push({col:'budgets',id:q[0]+'_'+q[1],obj:{month:q[0],category:q[1],limit:+b[k2]||0}})}
+  (d.fixedItems||[]).forEach(function(f){if(!f||!f.id)return;
+    ops.push({col:'fixedItems',id:f.id,obj:{id:f.id,category:f.l||f.category||'기타',
+      name:f.n||f.name||f.l||'',amount:+(f.a||f.amount)||0,day:+(f.d||f.day)||1,active:true}})});
+  (d.installments||[]).forEach(function(x){if(!x||!x.id)return;
+    ops.push({col:'installments',id:x.id,obj:{id:x.id,merchant:x.m||'',category:x.c||'',
+      months:+x.n||1,seq:+x.seq||0,monthly:+x.mo||0,memo:x.memo||'',
+      billingDay:+x.day||3,startMonth:x.sm||''}})});
+  function shop(arr,st){(arr||[]).forEach(function(x){if(!x||!x.id)return;
+    ops.push({col:'shoppingItems',id:x.id,obj:{id:x.id,name:x.n||'',category:x.c||'기타',
+      price:+x.p||0,qty:x.q||'',status:st,purchaseDate:x.pd||null,
+      fromRecipe:x.r||null,done:!!x.d}})})}
+  shop(d.shopping,'TO_BUY');shop(d.stock,'IN_STOCK');
+  (d.notes||[]).forEach(function(m){if(!m||!m.id)return;
+    ops.push({col:'notes',id:m.id,obj:{id:m.id,date:m.d||'',title:m.t||'',source:m.s||'',
+      status:m.st||'해볼 것',noteList:m.nl||[]}})});
+  if(d.settings)ops.push({col:'settings',id:'main',obj:{
+    monthlyTarget:+d.settings.monthlyTarget||TARGET,
+    tagline:d.settings.tagline||TAG,income:d.settings.income||{}}});
+  function dels(col,arr){(arr||[]).forEach(function(x){ops.push({col:col,id:x.id,del:1})})}
+  dels('transactions',p.tx.del);dels('fixedItems',p.fix.del);dels('installments',p.ins.del);
+  dels('shoppingItems',p.buy.del);dels('shoppingItems',p.stk.del);dels('notes',p.memo.del);
+  return ops}
+function bkWrite(ops){
+  var ch=[],i,p=Promise.resolve();
+  for(i=0;i<ops.length;i+=400)ch.push(ops.slice(i,i+400));
+  ch.forEach(function(c){p=p.then(function(){var b=DB.batch();
+    c.forEach(function(o){var r=DB.collection(o.col).doc(String(o.id));
+      if(o.del)b.delete(r);else b.set(r,o.obj)});
+    return b.commit()})});
+  return p}
+function bkRestore(bk){
+  if(!DB){toast('로그인 후 복원해 주십시오');return}
+  var p=bkPlanAll(bk),nd=bkDels(p),nk=bkKeeps(p);
+  ask('이 백업으로 되돌립니다',bkTxt(bk.exportedAt)+' 백업',{ok:'되돌리기',danger:1,
+    list:[['되돌릴 거래',p.res+'건'],['지울 항목',nd+'건'],['그대로 둘 항목',nk+'건 (백업 이후 생긴 것)']]})
+  .then(function(ok){
+    if(!ok)return;
+    sync('busy','복원 중');
+    return bkRun('pre',1).then(function(){return bkWrite(bkOps(bk,p))})
+      .then(function(){$('bkDlg').close();return load()})
+      .then(function(){ask('되돌렸습니다',bkTxt(bk.exportedAt)+' 백업으로 복원했습니다.',
+        {ok:'확인',list:[['복원',p.res+'건'],['삭제',nd+'건'],['유지',nk+'건']]})})
+      .catch(function(e){console.error('bkRestore',e);sync('err','복원 실패');
+        ask('되돌리지 못했습니다',((e&&e.code)||'알 수 없는 오류')+
+          '\n\n복원 전 상태는 그대로입니다.',{ok:'확인'})})})}
+/* 백업 창 */
+function bkRow(e,src,i){var key=src+i,on=(BKARM===key);
+  return '<div class="bkr"><span>'+esc(bkTxt(e.at))+' <span class="s">'+bkKind(e.kind)+'</span></span>'+
+    '<span class="a">'+(+e.n||0)+'건</span><span><button class="btn small'+(on?' danger':'')+
+    '" data-bk="'+key+'">'+(on?'한 번 더':'불러오기')+'</button></span></div>'}
+function bkPaint(cl){
+  var loc=bkLoc(),h='';
+  h+='<div style="display:flex;gap:8px;margin-bottom:6px">'+
+    '<button class="btn small" id="bkDl" style="flex:1">지금 파일로 내려받기</button>'+
+    '<button class="btn small primary" id="bkNow" style="flex:1">지금 상태 백업</button></div>';
+  if(BKERR)h+='<div class="bkw"><b>클라우드 백업을 쓸 수 없습니다.</b><br>'+
+    (BKERR==='permission-denied'
+      ? 'Firestore 보안 규칙에서 <b>budget_backups</b> 컬렉션이 막혀 있습니다. 규칙에 이 컬렉션을 추가해 주십시오.'
+      : '원인 — '+esc(BKERR))+'<br>이 기기 백업은 정상 작동합니다.</div>';
+  h+='<div class="bkh">이 기기 자동 백업 <span class="s">'+loc.length+'/'+BKMAX+'</span></div>'+
+    (loc.length?loc.map(function(e,i){return bkRow(e,'L',i)}).join(''):'<div class="bkn">아직 없습니다.</div>');
+  h+='<div class="bkh">클라우드 자동 백업 <span class="s">'+cl.length+'/'+BKCMAX+'</span></div>'+
+    (cl.length?cl.map(function(e,i){return bkRow(e,'C',i)}).join('')
+      :'<div class="bkn">'+(BKERR?'불러오지 못했습니다.':'아직 없습니다.')+'</div>');
+  h+='<div class="bkn" style="margin-top:12px">되돌리기 전 현재 상태가 「복원 전」으로 한 부 저장됩니다. 백업 이후 문자로 들어온 거래는 지워지지 않습니다.</div>';
+  $('bkb').innerHTML=h;
+  $('bkDl').onclick=function(){backup()};
+  $('bkNow').onclick=function(){var b=$('bkNow');b.disabled=true;b.textContent='백업 중…';
+    bkRun('manual',1).then(function(){return bkCloudGet()})
+      .then(function(c2){BKCLOUD=c2;BKARM='';bkPaint(c2);toast('백업했습니다')})};
+  [].forEach.call($('bkb').querySelectorAll('[data-bk]'),function(b){
+    b.onclick=function(){bkTap(b.getAttribute('data-bk'))}})}
+function bkTap(key){
+  if(BKARM!==key){BKARM=key;bkPaint(BKCLOUD);return}
+  BKARM='';
+  var src=key.charAt(0),i=+key.slice(1);
+  if(src==='L'){var e=bkLoc()[i];if(e&&e.data)bkRestore(e.data);else toast('백업을 읽지 못했습니다');return}
+  var c=BKCLOUD[i];if(!c||!DB)return;
+  $('bkb').innerHTML='<div class="bkn">백업을 내려받는 중…</div>';
+  DB.collection('budget_backups').doc(c.id).get().then(function(d){
+    if(!d.exists)throw new Error('없음');
+    bkRestore(JSON.parse((d.data()||{}).data||'{}'))})
+  .catch(function(err){console.error(err);bkPaint(BKCLOUD);toast('백업을 읽지 못했습니다')})}
+function bkShow(){BKARM='';$('bkb').innerHTML='<div class="bkn">불러오는 중…</div>';
+  $('bkDlg').showModal();
+  bkCloudGet().then(function(cl){BKCLOUD=cl;bkPaint(cl)})}
 function backup(){
   var o={exportedAt:new Date().toISOString(),version:2,
     data:{categories:CATS,transactions:TX.map(fromTx),budgets:BUD,fixedItems:FIXED,
@@ -2095,7 +2269,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-09 13:09';
+var BUILD='2026-12-11 08:42';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
