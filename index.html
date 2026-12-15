@@ -544,15 +544,11 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
         <input class="f2" id="stn" placeholder="항목  예: 웰라쥬 토너 160ml" style="flex:1 1 auto">
         <input id="stq" placeholder="수량  예: 2개" style="width:94px;flex:none">
         <select id="stc" style="width:106px;flex:none"></select>
-        <input id="stu" type="date" title="쓸 기한" style="width:142px;flex:none">
+        <div class="dd" id="stdd" style="flex:none"></div>
         <button class="btn primary" style="flex:none">추가</button></form>
-      <div class="ctl" id="duq" style="margin-top:-2px">
-        <button class="chip" data-du="m0">이번 달까지</button>
-        <button class="chip" data-du="m1">다음 달까지</button>
-        <button class="chip" data-du="m3">3개월</button>
-        <button class="chip" data-du="x">기한 없음</button></div>
       <ul class="hl two" id="stkl"></ul>
-      <div class="note">이름·수량·기한을 눌러 수정 · ↩ 누르면 살 것으로 되돌립니다
+      <div class="note">기한은 <b>1주·2주·1달·2달</b> 중에 고르거나 <b>직접 선택</b>으로 날짜를 지정합니다
+        <br>이름·수량·기한을 눌러 수정 · ↩ 누르면 살 것으로 되돌립니다
         <br><b>기한 임박</b>을 켜면 30일 안에 써야 할 것만 기한순으로 보입니다</div>
     </div>
   </details>
@@ -812,13 +808,30 @@ function duBadge(du){var n=dleft(du);if(n===null)return '';
   var c=n<0?'var(--warn)':n<=14?'#d8a13a':'var(--soft)';
   var t=n<0?(-n)+'일 지남':n===0?'오늘까지':'D-'+n;
   return '<span class="sub" style="color:'+c+';font-weight:600">'+t+'</span>'}
-function duPreset(k){
-  var y=+YM.slice(0,4),m=+YM.slice(5),t=new Date(TODAY+'T00:00:00');
-  y=t.getFullYear();m=t.getMonth()+1;
-  if(k==='m1')m+=1; else if(k==='m3')m+=3;
-  while(m>12){m-=12;y++}
-  var d=new Date(y,m,0).getDate();
-  return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function fmtD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+var DUOPT={'1주':{d:7},'2주':{d:14},'1달':{m:1},'2달':{m:2},'3달':{m:3},'6달':{m:6}};
+function duAdd(k){var o=DUOPT[k];if(!o)return '';
+  var t=new Date(TODAY+'T00:00:00');
+  if(o.d)t.setDate(t.getDate()+o.d);
+  else{var day=t.getDate();t.setDate(1);t.setMonth(t.getMonth()+o.m);
+    t.setDate(Math.min(day,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()))}
+  return fmtD(t)}
+function duLabel(v){if(!v)return '기한 없음';
+  return String(v).slice(2).replace(/-/g,'.')}
+/* 재고 입력폼 기한 드롭다운 */
+var STU='',STUL='기한 없음';
+function stuDD(){
+  var base=['기한 없음','1주','2주','1달','2달','3달','6달','직접 선택'];
+  var opts=base.slice();
+  if(STU&&base.indexOf(STUL)<0)opts.splice(1,0,STUL);
+  dd('stdd','기한',opts,STUL,function(v){
+    if(v==='직접 선택'){
+      ask1('쓸 기한 직접 선택','날짜',STU||duAdd('1달'),{date:1,ok:'적용'}).then(function(r){
+        if(r){STU=r;STUL=duLabel(r)}stuDD()});return}
+    if(v==='기한 없음'){STU='';STUL='기한 없음'}
+    else if(DUOPT[v]){STU=duAdd(v);STUL=v}
+    else{STUL=v}
+    stuDD()})}
 
 /* ===== 드롭다운 공통 ===== */
 function dd(id,label,opts,cur,cb){
@@ -1041,6 +1054,7 @@ function stk(){
   $('stkc').textContent=STK.length+'종';
   dueLine();
   $('stc').innerHTML=vars().map(function(c){return '<option'+(c.l==='식비'?' selected':'')+'>'+c.l+'</option>'}).join('');
+  stuDD();
 }
 function dueLine(){
   var e=$('dueline');if(!e)return;
@@ -1054,12 +1068,6 @@ function dueLine(){
   e.onclick=function(){FIL.stkDue=true;
     var nb=$('nav').querySelector('[data-v="shop"]');if(nb)nb.click();stk();
     var sc=$('stkl');if(sc)sc.scrollIntoView({behavior:'smooth',block:'center'})}}
-/* 기한 빠른 버튼 */
-$('duq').addEventListener('click',function(e){var b=e.target.closest('[data-du]');if(!b)return;
-  e.preventDefault();
-  var k=b.dataset.du;
-  $('stu').value=k==='x'?'':duPreset(k);
-  [].forEach.call($('duq').querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed',x===b)})});
 $('stdue').onclick=function(e){e.preventDefault();FIL.stkDue=!FIL.stkDue;stk()};
 $('stclr').onclick=function(){
   ask('재고 전체 삭제','재고 '+STK.length+'종을 모두 지웁니다. 되돌릴 수 없습니다.',{ok:'삭제',danger:1}).then(function(r){
@@ -1184,11 +1192,10 @@ $('b2form').onsubmit=function(e){e.preventDefault();if(!$('b2n').value)return;
   var o={n:$('b2n').value,c:$('b2c2').value,p:mval($('b2a'))};BUY.push(o);saveShop(o,'TO_BUY');
   $('b2n').value='';$('b2a').value='';buy()};
 $('stform').onsubmit=function(e){e.preventDefault();if(!$('stn').value)return;
-  var o={n:$('stn').value,q:$('stq').value||'1개',c:$('stc').value,pd:TODAY,du:$('stu').value||null};
+  var o={n:$('stn').value,q:$('stq').value||'1개',c:$('stc').value,pd:TODAY,du:STU||null};
   STK.unshift(o);saveShop(o,'IN_STOCK');
-  $('stn').value='';$('stq').value='';$('stu').value='';
-  [].forEach.call($('duq').querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed','false')});
-  stk();toast('재고에 담았습니다')};
+  $('stn').value='';$('stq').value='';STU='';STUL='기한 없음';
+  stk();toast(o.du?'재고에 담았습니다 · '+duBadge(o.du).replace(/<[^>]+>/g,''):'재고에 담았습니다')};
 $('mf').onsubmit=function(e){e.preventDefault();if(!$('mt').value)return;
   var m={t:$('mt').value,s:$('ms').value||'메모',d:$('md').value||TODAY,st:'해볼 것'};
   MEMO.unshift(m);saveNote(m);$('mt').value='';$('ms').value='';memo();toast('메모를 적었습니다')};
@@ -1354,11 +1361,14 @@ function ask1(title,label,val,o){o=o||{};return new Promise(function(res){
   AKR=res;$('akT').textContent=title;$('akB').innerHTML=o.msg?esc(o.msg).replace(/\n/g,'<br>'):'';
   $('akI').innerHTML='<div class="ef"><label class="w"><div class="fl">'+esc(label)+'</div>'+
     (o.sel?'<select id="akV">'+o.sel.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'
+      :o.date?'<input id="akV" type="date" value="'+esc(val||'')+'">'
       :'<input id="akV" '+(o.money?'class="mny" inputmode="numeric"':o.num?'inputmode="numeric"':'')+
        ' value="'+esc(val==null?'':(o.money?num(+val||0):val))+'">')+'</label></div>';
   $('akO').textContent=o.ok||'저장';$('akO').className='btn primary save';
   $('askDlg').showModal();
-  var v=$('akV');v.focus();if(v.select)v.select();
+  var v=$('akV');v.focus();
+  if(o.date){setTimeout(function(){try{if(v.showPicker)v.showPicker()}catch(e){}},90)}
+  else{try{if(v.select)v.select()}catch(e){}}
   if(o.money)mny(v);
   v.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('akO').click()}}})}
 $('akO').onclick=function(){var v=$('akV');akDone(v?v.value:true)};
@@ -2380,7 +2390,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-15 19:48';
+var BUILD='2026-12-15 19:55';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
