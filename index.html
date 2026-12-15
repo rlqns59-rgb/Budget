@@ -717,7 +717,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <label><div class="fl">구분</div><select id="hC"></select></label>
       <label id="hAw"><div class="fl">예상 금액 (원)</div><input id="hA" class="mny" inputmode="numeric"></label>
       <label id="hQw"><div class="fl">수량</div><input id="hQ" placeholder="예: 2개"></label>
-      <label id="hUw"><div class="fl">쓸 기한</div><input id="hU" type="date"></label>
+      <label id="hUw"><div class="fl">쓸 기한</div><div class="dd" id="hUd" style="margin:0"></div></label>
       <label class="w"><div class="fl">이름</div><input id="hN"></label>
     </div>
     <div class="efb"><button type="button" class="del" id="hDel">삭제</button>
@@ -820,27 +820,29 @@ function duLabel(v){if(!v)return '기한 없음';
   return String(v).slice(2).replace(/-/g,'.')}
 /* 재고로 담을 때 기한 묻기 */
 function askDue(name){
-  var opts=['기한 없음','1주','2주','1달','2달','3달','6달','직접 선택'];
+  var opts=['없음','1주','2주','1달','2달','3달','6달','직접 선택'];
   return ask1('쓸 기한','기한','1달',{sel:opts,ok:'확인',
     msg:(name?name+' — ':'')+'언제까지 쓸 건지 정해 두면 홈에서 알려 드립니다'}).then(function(v){
-    if(!v||v==='기한 없음')return '';
+    if(!v||v==='없음')return '';
     if(v==='직접 선택')return ask1('쓸 기한 직접 선택','날짜',duAdd('1달'),{date:1,ok:'적용'})
       .then(function(d){return d||''});
     return duAdd(v)})}
-/* 재고 입력폼 기한 드롭다운 */
-var STU='',STUL='기한 없음';
-function stuDD(){
-  var base=['기한 없음','1주','2주','1달','2달','3달','6달','직접 선택'];
-  var opts=base.slice();
-  if(STU&&base.indexOf(STUL)<0)opts.splice(1,0,STUL);
-  dd('stdd','기한',opts,STUL,function(v){
+/* 기한 드롭다운 (입력폼·수정 팝업 공용) */
+var DUBASE=['없음','1주','2주','1달','2달','3달','6달','직접 선택'];
+function dueDD(elId,cur,onPick){
+  var lab=cur?duLabel(cur):'없음',opts=DUBASE.slice();
+  if(cur&&DUBASE.indexOf(lab)<0)opts.splice(1,0,lab);
+  dd(elId,'기한',opts,lab,function(v){
     if(v==='직접 선택'){
-      ask1('쓸 기한 직접 선택','날짜',STU||duAdd('1달'),{date:1,ok:'적용'}).then(function(r){
-        if(r){STU=r;STUL=duLabel(r)}stuDD()});return}
-    if(v==='기한 없음'){STU='';STUL='기한 없음'}
-    else if(DUOPT[v]){STU=duAdd(v);STUL=v}
-    else{STUL=v}
-    stuDD()})}
+      ask1('쓸 기한 직접 선택','날짜',cur||duAdd('1달'),{date:1,ok:'적용'})
+        .then(function(r){onPick(r||cur||'')});return}
+    if(v==='없음')return onPick('');
+    if(DUOPT[v])return onPick(duAdd(v));
+    onPick(cur||'')})}
+var STU='';
+function stuDD(){dueDD('stdd',STU,function(d){STU=d;stuDD()})}
+var HU='';
+function hUDD(){dueDD('hUd',HU,function(d){HU=d;hUDD()})}
 
 /* ===== 드롭다운 공통 ===== */
 function dd(id,label,opts,cur,cb){
@@ -1208,7 +1210,7 @@ $('b2form').onsubmit=function(e){e.preventDefault();if(!$('b2n').value)return;
 $('stform').onsubmit=function(e){e.preventDefault();if(!$('stn').value)return;
   var o={n:$('stn').value,q:$('stq').value||'1개',c:$('stc').value,pd:TODAY,du:STU||null};
   STK.unshift(o);saveShop(o,'IN_STOCK');
-  $('stn').value='';$('stq').value='';STU='';STUL='기한 없음';
+  $('stn').value='';$('stq').value='';STU='';
   stk();toast(o.du?'재고에 담았습니다 · '+duBadge(o.du).replace(/<[^>]+>/g,''):'재고에 담았습니다')};
 $('mf').onsubmit=function(e){e.preventDefault();if(!$('mt').value)return;
   var m={t:$('mt').value,s:$('ms').value||'메모',d:$('md').value||TODAY,st:'해볼 것'};
@@ -1473,7 +1475,7 @@ function shEdit(key){
   $('hT').textContent=o.n;$('hS').textContent=from==='B'?(o.p?num(o.p)+'원':'금액 미정'):('수량 '+(o.q||'—'));
   $('hC').innerHTML=vars().map(function(c){return '<option>'+c.l+'</option>'}).join('');
   $('hC').value=o.c||'기타';$('hN').value=o.n;mset($('hA'),o.p);$('hQ').value=o.q||'';
-  $('hU').value=o.du||'';
+  HU=o.du||'';hUDD();
   $('hAw').style.display=from==='B'?'':'none';
   $('hQw').style.display=from==='S'?'':'none';
   $('hUw').style.display=from==='S'?'':'none';
@@ -1482,7 +1484,7 @@ function shEdit(key){
 $('shEd').onsubmit=function(e){e.preventDefault();if(!SHC)return;
   var o=SHC.o;o.c=$('hC').value;o.n=($('hN').value||'').trim()||o.n;
   if(SHC.from==='B')o.p=mval($('hA'));
-  else{o.q=$('hQ').value||o.q;o.du=$('hU').value||null}
+  else{o.q=$('hQ').value||o.q;o.du=HU||null}
   saveShop(o,SHC.from==='B'?'TO_BUY':'IN_STOCK');
   $('shDlg').close();buy();stk();toast('수정했습니다')};
 $('hDel').onclick=function(){if(!SHC)return;var o=SHC.o,a=SHC.from==='B'?BUY:STK;
@@ -2410,7 +2412,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-15 20:02';
+var BUILD='2026-12-15 20:06';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
