@@ -676,8 +676,15 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <label><div class="fl">금액 (원)</div><input id="eA" class="mny" inputmode="numeric"></label>
       <label class="w"><div class="fl">내역 · 품목이나 거래처</div><input id="eM" placeholder="예: 이마트 세제"></label>
       <label class="w"><div class="fl">메모 (선택)</div><input id="eO" placeholder="예: 일주일치 장보기"></label>
+      <div class="w"><div class="fl">태그</div>
+        <div class="ctl" id="eTag" style="margin:0">
+          <button type="button" class="chip" data-tg="🎁 나를 위한 선물">🎁 선물</button>
+          <button type="button" class="chip" data-tg="🎉 기념일">🎉 기념일</button>
+          <button type="button" class="chip" data-tg="💊 건강">💊 건강</button>
+          <button type="button" class="chip" data-tg="📚 배움">📚 배움</button></div></div>
     </div>
     <div class="efb"><button type="button" class="del" id="eDel">삭제</button>
+      <button type="button" class="btn small" id="eStk">재고로 담기</button>
       <button class="btn primary save">저장</button></div>
     <div class="note" id="eNote" style="margin-top:9px"></div>
   </form>
@@ -1258,19 +1265,37 @@ function fillEK(){var fx2=$('eK').value==='고정비',k=$('eC').value;
   $('eC').innerHTML=(fx2?fixc():vars()).map(function(c){return '<option>'+c.l+'</option>'}).join('');
   if(k&&(fx2?fixc():vars()).some(function(c){return c.l===k}))$('eC').value=k}
 $('eK').onchange=fillEK;
+var EDTAG='';
+function tagSet(box,tag){EDTAG=tag;
+  [].forEach.call($(box).querySelectorAll('.chip'),function(x){
+    x.setAttribute('aria-pressed',x.dataset.tg===tag?'true':'false')})}
+function tagSplit(o){o=o||'';
+  for(var i=0;i<TAGS.length;i++){if(o.indexOf(TAGS[i])===0)
+    return {t:TAGS[i],m:o.slice(TAGS[i].length).replace(/^\s*·\s*/,'')}}
+  return {t:'',m:o}}
+function tagJoin(t,m){m=(m||'').trim();return t?(t+(m?' · '+m:'')):m}
+$('eTag').addEventListener('click',function(e){var b=e.target.closest('[data-tg]');if(!b)return;
+  e.preventDefault();
+  tagSet('eTag',b.getAttribute('aria-pressed')==='true'?'':b.dataset.tg)});
+$('eStk').onclick=function(){if(!EDT)return;
+  var o={n:EDT.m,c:EDT.c,q:'1개',pd:EDT.d,du:null};
+  STK.unshift(o);saveShop(o,'IN_STOCK');stk();
+  toast('재고에 담았습니다 · 쓸 기한은 장보기 탭에서')};
 function txEdit(id){
   var t=null;TX.forEach(function(x){if(String(x.id)===String(id))t=x});
   if(!t)return;EDT=t;
   if($('cDlg').open){BACKC=CDC;$('cDlg').close()}else BACKC=null;
   $('eK').value=isFx(t.c)?'고정비':'변동비';fillEK();
-  $('eD').value=t.d;$('eC').value=t.c;$('eM').value=t.m;mset($('eA'),t.a);$('eO').value=t.o||'';
+  var sp=tagSplit(t.o);
+  $('eD').value=t.d;$('eC').value=t.c;$('eM').value=t.m;mset($('eA'),t.a);$('eO').value=sp.m;
+  tagSet('eTag',sp.t);
   $('eT').textContent=t.m||'(이름 없음)';
   $('eS').textContent=num(t.a)+'원 · '+t.d.slice(5).replace('-','월 ')+'일';
   $('eNote').textContent=t.iid?'할부 '+(t.seq||'')+'회차입니다. 이 건만 바뀌고 다른 회차는 그대로입니다.':'';
   $('txDlg').showModal()}
 $('txEd').onsubmit=function(e){e.preventDefault();if(!EDT)return;
   EDT.d=$('eD').value||EDT.d;EDT.dt=EDT.d+'T'+(String(EDT.dt||'').slice(11)||'12:00:00');
-  EDT.c=$('eC').value;EDT.m=$('eM').value;EDT.o=$('eO').value;
+  EDT.c=$('eC').value;EDT.m=$('eM').value;EDT.o=tagJoin(EDTAG,$('eO').value);
   EDT.a=mval($('eA'));
   saveTx(EDT);$('txDlg').close();render();toast('수정했습니다');
   if(BACKC){var c=BACKC;BACKC=null;setTimeout(function(){popup(c)},120)}};
@@ -2355,7 +2380,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-15 18:15';
+var BUILD='2026-12-15 19:48';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
