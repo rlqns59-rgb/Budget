@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers Builds 설정 — 정적 자산 전용 워커
+  // 빌드 명령이 public/ 에 서비스할 파일 7개만 복사하고, 이 폴더를 그대로 배포합니다.
+  // (저장소 루트는 GitHub Pages 용으로 그대로 둡니다)
+  "name": "budget",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+}
