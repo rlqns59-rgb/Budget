@@ -818,6 +818,15 @@ function duAdd(k){var o=DUOPT[k];if(!o)return '';
   return fmtD(t)}
 function duLabel(v){if(!v)return '기한 없음';
   return String(v).slice(2).replace(/-/g,'.')}
+/* 재고로 담을 때 기한 묻기 */
+function askDue(name){
+  var opts=['기한 없음','1주','2주','1달','2달','3달','6달','직접 선택'];
+  return ask1('쓸 기한','기한','1달',{sel:opts,ok:'확인',
+    msg:(name?name+' — ':'')+'언제까지 쓸 건지 정해 두면 홈에서 알려 드립니다'}).then(function(v){
+    if(!v||v==='기한 없음')return '';
+    if(v==='직접 선택')return ask1('쓸 기한 직접 선택','날짜',duAdd('1달'),{date:1,ok:'적용'})
+      .then(function(d){return d||''});
+    return duAdd(v)})}
 /* 재고 입력폼 기한 드롭다운 */
 var STU='',STUL='기한 없음';
 function stuDD(){
@@ -1180,11 +1189,16 @@ $('txf').onsubmit=function(e){e.preventDefault();
     o:(TXTAG?TXTAG+(mo?' · '+mo:''):mo)};
   TX.push(t);saveTx(t);
   var toStk=$('tstk').checked;
-  if(toStk){var sv={n:nm,c:$('tc').value,q:'1개',pd:SEL,du:null};
+  var sv=null;
+  if(toStk){sv={n:nm,c:$('tc').value,q:'1개',pd:SEL,du:null};
     STK.unshift(sv);saveShop(sv,'IN_STOCK')}
   $('tm').value='';$('ta').value='';$('tmo').value='';$('tstk').checked=false;
   TXTAG='';[].forEach.call($('txtag').querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed','false')});
-  render();toast(toStk?'추가했습니다 · 재고에도 담았습니다':'추가했습니다')};
+  render();
+  if(sv)askDue(sv.n).then(function(d){
+    if(d){sv.du=d;saveShop(sv,'IN_STOCK')}
+    stk();toast('재고에 담았습니다'+(d?' · ~'+duLabel(d):''))});
+  else toast('추가했습니다')};
 $('buyf').onsubmit=function(e){e.preventDefault();if(!$('bn').value)return;
   var o={n:$('bn').value,c:$('bc').value||'생활용품',p:0};BUY.push(o);saveShop(o,'TO_BUY');
   $('bn').value='';buy();toast('살 것에 담았습니다')};
@@ -1286,8 +1300,10 @@ $('eTag').addEventListener('click',function(e){var b=e.target.closest('[data-tg]
   tagSet('eTag',b.getAttribute('aria-pressed')==='true'?'':b.dataset.tg)});
 $('eStk').onclick=function(){if(!EDT)return;
   var o={n:EDT.m,c:EDT.c,q:'1개',pd:EDT.d,du:null};
-  STK.unshift(o);saveShop(o,'IN_STOCK');stk();
-  toast('재고에 담았습니다 · 쓸 기한은 장보기 탭에서')};
+  STK.unshift(o);saveShop(o,'IN_STOCK');
+  askDue(o.n).then(function(d){
+    if(d){o.du=d;saveShop(o,'IN_STOCK')}
+    stk();toast('재고에 담았습니다'+(d?' · ~'+duLabel(d):''))})};
 function txEdit(id){
   var t=null;TX.forEach(function(x){if(String(x.id)===String(id))t=x});
   if(!t)return;EDT=t;
@@ -1474,12 +1490,16 @@ $('hDel').onclick=function(){if(!SHC)return;var o=SHC.o,a=SHC.from==='B'?BUY:STK
     if(o.id)fsDel('shoppingItems',o.id);a.splice(a.indexOf(o),1);
     $('shDlg').close();buy();stk();toast('삭제했습니다')})};
 $('hMove').onclick=function(){if(!SHC)return;var o=SHC.o;
+  $('shDlg').close();
   if(SHC.from==='B'){var n2={n:o.n,c:o.c,q:'1개',pd:TODAY,du:null};
     STK.unshift(n2);saveShop(n2,'IN_STOCK');
-    if(o.id)fsDel('shoppingItems',o.id);BUY.splice(BUY.indexOf(o),1);toast('재고로 보냈습니다')}
+    if(o.id)fsDel('shoppingItems',o.id);BUY.splice(BUY.indexOf(o),1);
+    askDue(n2.n).then(function(d){
+      if(d){n2.du=d;saveShop(n2,'IN_STOCK')}
+      buy();stk();toast('재고로 보냈습니다'+(d?' · ~'+duLabel(d):''))})}
   else{var b2={n:o.n,c:o.c,p:0};BUY.push(b2);saveShop(b2,'TO_BUY');
     if(o.id)fsDel('shoppingItems',o.id);STK.splice(STK.indexOf(o),1);toast('살 것으로 보냈습니다')}
-  $('shDlg').close();buy();stk()};
+  buy();stk()};
 
 /* ===== 메모 수정 ===== */
 var MDT=null;
@@ -2390,7 +2410,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-15 19:55';
+var BUILD='2026-12-15 20:02';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
