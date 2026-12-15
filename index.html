@@ -397,6 +397,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
     <div class="t5f"><span>사용 <b id="f1">0</b></span><span>예산 <b id="f2">0</b></span>
       <span>할부 <b id="f3">0</b></span><span style="margin-left:auto">고정비 <b id="f4">0</b></span></div>
   </div>
+  <div class="note" id="dueline" style="display:none;margin-top:10px;cursor:pointer"></div>
 
   <div class="inc">
     <div class="c"><div class="k">총수입 <button class="op" id="incBtn">입력</button></div><div class="v" id="i1">0</div></div>
@@ -417,7 +418,15 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
           <input id="ta" class="mny" placeholder="금액" inputmode="numeric" required style="flex:1 1 0;min-width:72px">
           <select id="tk" style="width:84px;flex:none"><option>변동비</option><option>고정비</option></select>
           <select id="tc" style="flex:1 1 0;min-width:86px"></select>
+          <input class="f2" id="tmo" placeholder="메모 (선택)  예: 내년 설까지 천천히" style="flex:1 1 100%">
           <button class="btn primary" style="flex:none">추가</button></form>
+        <div class="ctl" id="txtag" style="margin-top:-2px">
+          <button class="chip" data-tg="🎁 나를 위한 선물">🎁 선물</button>
+          <button class="chip" data-tg="🎉 기념일">🎉 기념일</button>
+          <button class="chip" data-tg="💊 건강">💊 건강</button>
+          <button class="chip" data-tg="📚 배움">📚 배움</button></div>
+        <label class="note" style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer">
+          <input type="checkbox" id="tstk" style="width:15px;height:15px;flex:none"> 재고에도 담기 (쓸 기한은 장보기 탭에서)</label>
         <ul class="hl" id="dayl"></ul>
         <div class="tot"><span>변동비 합계</span><span id="dayv">0원</span></div>
         <div class="tot" id="dayfxr" style="display:none;border-top:0;margin-top:0;padding-top:5px;font-weight:400;font-size:.85rem;color:var(--soft)"><span>고정비</span><span id="dayf">0원</span></div></div>
@@ -500,7 +509,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <div class="ctl" id="recf"><button class="chip" aria-pressed="true" data-f="all">전체</button>
         <button class="chip" data-f="var">변동비</button><button class="chip" data-f="fix">고정비</button>
         <button class="chip" data-f="ins">할부</button><div class="dd" id="reccat"></div></div>
-      <div class="ctl"><div class="dd" id="rsrt"></div>
+      <div class="ctl"><div class="dd" id="rsrt"></div><div class="dd" id="rectag"></div>
         <button class="btn small" id="recDel" style="margin-left:auto">표시된 내역 삭제</button></div>
       <div class="two" id="recl"></div>
       <div class="tot"><span>합계</span><span id="recv">0원</span></div>
@@ -527,15 +536,24 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
   <details class="sec" open>
     <summary>재고<span class="cnt" id="stkc">0종</span></summary>
     <div class="bd">
-      <div class="ctl"><div class="dd" id="stf"></div><button class="btn small" id="stimp">🍳 레시피북에서 가져오기</button>
+      <div class="ctl"><div class="dd" id="stf"></div>
+        <button class="chip" id="stdue">기한 임박</button>
+        <button class="btn small" id="stimp">🍳 레시피북에서 가져오기</button>
         <button class="btn small" id="stclr" style="margin-left:auto">전체 삭제</button></div>
       <form class="q" id="stform">
-        <input class="f2" id="stn" placeholder="항목  예: 양파" style="flex:1 1 auto">
-        <input id="stq" placeholder="수량" style="width:78px;flex:none">
+        <input class="f2" id="stn" placeholder="항목  예: 웰라쥬 토너 160ml" style="flex:1 1 auto">
+        <input id="stq" placeholder="수량  예: 2개" style="width:94px;flex:none">
         <select id="stc" style="width:106px;flex:none"></select>
+        <input id="stu" type="date" title="쓸 기한" style="width:142px;flex:none">
         <button class="btn primary" style="flex:none">추가</button></form>
+      <div class="ctl" id="duq" style="margin-top:-2px">
+        <button class="chip" data-du="m0">이번 달까지</button>
+        <button class="chip" data-du="m1">다음 달까지</button>
+        <button class="chip" data-du="m3">3개월</button>
+        <button class="chip" data-du="x">기한 없음</button></div>
       <ul class="hl two" id="stkl"></ul>
-      <div class="note">이름·수량을 눌러 수정 · ↩ 누르면 살 것으로 되돌립니다</div>
+      <div class="note">이름·수량·기한을 눌러 수정 · ↩ 누르면 살 것으로 되돌립니다
+        <br><b>기한 임박</b>을 켜면 30일 안에 써야 할 것만 기한순으로 보입니다</div>
     </div>
   </details>
 </section>
@@ -696,6 +714,7 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
       <label><div class="fl">구분</div><select id="hC"></select></label>
       <label id="hAw"><div class="fl">예상 금액 (원)</div><input id="hA" class="mny" inputmode="numeric"></label>
       <label id="hQw"><div class="fl">수량</div><input id="hQ" placeholder="예: 2개"></label>
+      <label id="hUw"><div class="fl">쓸 기한</div><input id="hU" type="date"></label>
       <label class="w"><div class="fl">이름</div><input id="hN"></label>
     </div>
     <div class="efb"><button type="button" class="del" id="hDel">삭제</button>
@@ -775,7 +794,24 @@ function isFx(c){for(var i=0;i<CATS.length;i++)if(CATS[i].l===c)return !!CATS[i]
 function vars(){return srt(CATS.filter(function(c){return !c.f}))}
 function srt(a){return a.slice().sort(function(x,y){return String(x.l).localeCompare(String(y.l),'ko')})}
 function fixc(){return srt(CATS.filter(function(c){return c.f}))}
-var SEL=TODAY, SRT={bg:'가나다순',fx:'금액순',rec:'구분',s:'날짜'}, FIL={rec:'all',recC:'전체',buy:'전체',stk:'전체'};
+var SEL=TODAY, SRT={bg:'가나다순',fx:'금액순',rec:'구분',s:'날짜'}, FIL={rec:'all',recC:'전체',buy:'전체',stk:'전체',recT:'전체',stkDue:false};
+var TAGS=['🎁 나를 위한 선물','🎉 기념일','💊 건강','📚 배움'];
+var TXTAG='';
+/* 쓸 기한 유틸 */
+function dleft(du){if(!du)return null;
+  var a=new Date(TODAY+'T00:00:00'),b=new Date(du+'T00:00:00');
+  return Math.round((b-a)/86400000)}
+function duBadge(du){var n=dleft(du);if(n===null)return '';
+  var c=n<0?'var(--warn)':n<=14?'#d8a13a':'var(--soft)';
+  var t=n<0?(-n)+'일 지남':n===0?'오늘까지':'D-'+n;
+  return '<span class="sub" style="color:'+c+';font-weight:600">'+t+'</span>'}
+function duPreset(k){
+  var y=+YM.slice(0,4),m=+YM.slice(5),t=new Date(TODAY+'T00:00:00');
+  y=t.getFullYear();m=t.getMonth()+1;
+  if(k==='m1')m+=1; else if(k==='m3')m+=3;
+  while(m>12){m-=12;y++}
+  var d=new Date(y,m,0).getDate();
+  return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 
 /* ===== 드롭다운 공통 ===== */
 function dd(id,label,opts,cur,cb){
@@ -982,15 +1018,42 @@ function stk(){
   var cs=['전체'];STK.forEach(function(s){if(cs.indexOf(s.c)<0)cs.push(s.c)});
   dd('stf','카테고리',cs,FIL.stk,function(v){FIL.stk=v;stk()});
   var vis=STK.filter(function(s){return FIL.stk==='전체'||s.c===FIL.stk});
+  if(FIL.stkDue){vis=vis.filter(function(s){var n=dleft(s.du);return n!==null&&n<=30});
+    vis.sort(function(a,b){return a.du<b.du?-1:1})}
+  $('stdue').setAttribute('aria-pressed',FIL.stkDue?'true':'false');
   $('stkl').innerHTML=vis.map(function(s){var i=STK.indexOf(s);
+    var meta=[];
+    if(s.pd)meta.push(esc(String(s.pd).slice(5).replace('-','/'))+' 구매');
+    if(s.du)meta.push('~'+esc(String(s.du).slice(5).replace('-','/')));
     return '<li><span class="cat">'+esc(s.c)+'</span><button class="nm" data-sh="S'+i+'">'+esc(s.n)+'<span class="ed">✎</span>'+
-      ' <span class="sub">'+(s.pd?esc(String(s.pd).slice(5).replace('-','/'))+' 구매':'')+'</span></button>'+
+      ' <span class="sub">'+meta.join(' · ')+'</span> '+duBadge(s.du)+'</button>'+
       '<button class="nm" data-sh="S'+i+'" style="flex:none;font-weight:600">'+esc(s.q)+'</button>'+
       '<button class="act" data-sb="'+i+'" title="살 것으로">↩</button>'+
-      '<button class="act" data-sr="'+i+'">✕</button></li>'}).join('')||'<li class="empty">비어 있습니다</li>';
+      '<button class="act" data-sr="'+i+'">✕</button></li>'}).join('')||
+      '<li class="empty">'+(FIL.stkDue?'기한이 임박한 재고가 없습니다':'비어 있습니다')+'</li>';
   $('stkc').textContent=STK.length+'종';
+  dueLine();
   $('stc').innerHTML=vars().map(function(c){return '<option'+(c.l==='식비'?' selected':'')+'>'+c.l+'</option>'}).join('');
 }
+function dueLine(){
+  var e=$('dueline');if(!e)return;
+  var soon=STK.filter(function(s){var n=dleft(s.du);return n!==null&&n<=30});
+  if(!soon.length){e.style.display='none';return}
+  var over=soon.filter(function(s){return dleft(s.du)<0}).length;
+  soon.sort(function(a,b){return a.du<b.du?-1:1});
+  e.style.display='';
+  e.innerHTML='🧴 곧 써야 할 재고 <b>'+soon.length+'종</b>'+(over?' · <b style="color:var(--warn)">기한 지남 '+over+'종</b>':'')+
+    ' — '+esc(soon.slice(0,3).map(function(s){return s.n}).join(', '))+(soon.length>3?' 외':'');
+  e.onclick=function(){FIL.stkDue=true;
+    var nb=$('nav').querySelector('[data-v="shop"]');if(nb)nb.click();stk();
+    var sc=$('stkl');if(sc)sc.scrollIntoView({behavior:'smooth',block:'center'})}}
+/* 기한 빠른 버튼 */
+$('duq').addEventListener('click',function(e){var b=e.target.closest('[data-du]');if(!b)return;
+  e.preventDefault();
+  var k=b.dataset.du;
+  $('stu').value=k==='x'?'':duPreset(k);
+  [].forEach.call($('duq').querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed',x===b)})});
+$('stdue').onclick=function(e){e.preventDefault();FIL.stkDue=!FIL.stkDue;stk()};
 $('stclr').onclick=function(){
   ask('재고 전체 삭제','재고 '+STK.length+'종을 모두 지웁니다. 되돌릴 수 없습니다.',{ok:'삭제',danger:1}).then(function(r){
     if(!r)return;STK.forEach(function(x){if(x.id)fsDel('shoppingItems',x.id)});
@@ -1004,17 +1067,20 @@ function recs(){
   if(cs.indexOf(FIL.recC)<0)FIL.recC='전체';
   dd('reccat','카테고리',cs,FIL.recC,function(v){FIL.recC=v;recs()});
   dd('rsrt','정렬',['구분','내역','금액','날짜'],SRT.rec,function(v){SRT.rec=v;recs()});
-  var l=base.filter(function(t){return FIL.recC==='전체'||t.c===FIL.recC}).slice();
+  dd('rectag','태그',['전체'].concat(TAGS),FIL.recT,function(v){FIL.recT=v;recs()});
+  var l=base.filter(function(t){return (FIL.recC==='전체'||t.c===FIL.recC)&&
+    (FIL.recT==='전체'||(t.o||'').indexOf(FIL.recT)===0)}).slice();
   l.sort(SRT.rec==='금액'?function(a,b){return b.a-a.a}
     :SRT.rec==='내역'?function(a,b){return a.m.localeCompare(b.m,'ko')}
     :SRT.rec==='날짜'?function(a,b){return a.d<b.d?1:-1}
     :function(a,b){return a.c.localeCompare(b.c,'ko')||b.a-a.a});
   RECL=l;RECLBL=({all:'전체',var:'변동비',fix:'고정비',ins:'할부'}[FIL.rec]||'전체')+
-    (FIL.recC==='전체'?'':' · '+FIL.recC);
+    (FIL.recC==='전체'?'':' · '+FIL.recC)+(FIL.recT==='전체'?'':' · '+FIL.recT);
   $('recDel').textContent='표시된 '+l.length+'건 삭제';
   var s=l.reduce(function(x,t){return x+t.a},0);
   $('recl').innerHTML=l.length?l.map(function(t){return '<div class="g3" data-te="'+esc(t.id)+'" style="cursor:pointer"><span class="cat'+(isFx(t.c)?'':' on')+'">'+
-    esc(t.c)+'</span><span class="t">'+esc(t.m)+'<span class="sub"> '+t.d.slice(5)+'</span></span>'+
+    esc(t.c)+'</span><span class="t">'+esc(t.m)+'<span class="sub"> '+t.d.slice(5)+
+    (t.o?' · '+esc(t.o):'')+'</span></span>'+
     '<span class="amt">'+num(t.a)+'</span></div>'}).join(''):'<div class="empty">내역이 없습니다</div>';
   $('recc').textContent=l.length+'건';$('recs2').textContent=num(s);$('recv').textContent=won(s);
 }
@@ -1086,9 +1152,24 @@ document.addEventListener('click',function(e){
     if(MEMO[mi].id)fsDel('notes',MEMO[mi].id);MEMO.splice(mi,1);memo();return}
 });
 /* ===== 입력 ===== */
+$('txtag').addEventListener('click',function(e){var b=e.target.closest('[data-tg]');if(!b)return;
+  e.preventDefault();
+  var on=b.getAttribute('aria-pressed')==='true';
+  TXTAG=on?'':b.dataset.tg;
+  [].forEach.call($('txtag').querySelectorAll('.chip'),function(x){
+    x.setAttribute('aria-pressed',(!on&&x===b)?'true':'false')})});
 $('txf').onsubmit=function(e){e.preventDefault();
-  var t={id:nid('m'),d:SEL,dt:SEL+'T12:00:00',m:$('tm').value,a:mval($('ta')),c:$('tc').value,o:''};
-  TX.push(t);saveTx(t);$('tm').value='';$('ta').value='';render();toast('추가했습니다')};
+  var mo=($('tmo').value||'').trim();
+  var nm=$('tm').value;
+  var t={id:nid('m'),d:SEL,dt:SEL+'T12:00:00',m:nm,a:mval($('ta')),c:$('tc').value,
+    o:(TXTAG?TXTAG+(mo?' · '+mo:''):mo)};
+  TX.push(t);saveTx(t);
+  var toStk=$('tstk').checked;
+  if(toStk){var sv={n:nm,c:$('tc').value,q:'1개',pd:SEL,du:null};
+    STK.unshift(sv);saveShop(sv,'IN_STOCK')}
+  $('tm').value='';$('ta').value='';$('tmo').value='';$('tstk').checked=false;
+  TXTAG='';[].forEach.call($('txtag').querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed','false')});
+  render();toast(toStk?'추가했습니다 · 재고에도 담았습니다':'추가했습니다')};
 $('buyf').onsubmit=function(e){e.preventDefault();if(!$('bn').value)return;
   var o={n:$('bn').value,c:$('bc').value||'생활용품',p:0};BUY.push(o);saveShop(o,'TO_BUY');
   $('bn').value='';buy();toast('살 것에 담았습니다')};
@@ -1096,8 +1177,11 @@ $('b2form').onsubmit=function(e){e.preventDefault();if(!$('b2n').value)return;
   var o={n:$('b2n').value,c:$('b2c2').value,p:mval($('b2a'))};BUY.push(o);saveShop(o,'TO_BUY');
   $('b2n').value='';$('b2a').value='';buy()};
 $('stform').onsubmit=function(e){e.preventDefault();if(!$('stn').value)return;
-  var o={n:$('stn').value,q:$('stq').value||'1개',c:$('stc').value,pd:TODAY};
-  STK.unshift(o);saveShop(o,'IN_STOCK');$('stn').value='';$('stq').value='';stk()};
+  var o={n:$('stn').value,q:$('stq').value||'1개',c:$('stc').value,pd:TODAY,du:$('stu').value||null};
+  STK.unshift(o);saveShop(o,'IN_STOCK');
+  $('stn').value='';$('stq').value='';$('stu').value='';
+  [].forEach.call($('duq').querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed','false')});
+  stk();toast('재고에 담았습니다')};
 $('mf').onsubmit=function(e){e.preventDefault();if(!$('mt').value)return;
   var m={t:$('mt').value,s:$('ms').value||'메모',d:$('md').value||TODAY,st:'해볼 것'};
   MEMO.unshift(m);saveNote(m);$('mt').value='';$('ms').value='';memo();toast('메모를 적었습니다')};
@@ -1338,14 +1422,16 @@ function shEdit(key){
   $('hT').textContent=o.n;$('hS').textContent=from==='B'?(o.p?num(o.p)+'원':'금액 미정'):('수량 '+(o.q||'—'));
   $('hC').innerHTML=vars().map(function(c){return '<option>'+c.l+'</option>'}).join('');
   $('hC').value=o.c||'기타';$('hN').value=o.n;mset($('hA'),o.p);$('hQ').value=o.q||'';
+  $('hU').value=o.du||'';
   $('hAw').style.display=from==='B'?'':'none';
   $('hQw').style.display=from==='S'?'':'none';
+  $('hUw').style.display=from==='S'?'':'none';
   $('hMove').textContent=from==='B'?'재고로 보내기':'살 것으로';
   $('shDlg').showModal()}
 $('shEd').onsubmit=function(e){e.preventDefault();if(!SHC)return;
   var o=SHC.o;o.c=$('hC').value;o.n=($('hN').value||'').trim()||o.n;
   if(SHC.from==='B')o.p=mval($('hA'));
-  else o.q=$('hQ').value||o.q;
+  else{o.q=$('hQ').value||o.q;o.du=$('hU').value||null}
   saveShop(o,SHC.from==='B'?'TO_BUY':'IN_STOCK');
   $('shDlg').close();buy();stk();toast('수정했습니다')};
 $('hDel').onclick=function(){if(!SHC)return;var o=SHC.o,a=SHC.from==='B'?BUY:STK;
@@ -1353,7 +1439,7 @@ $('hDel').onclick=function(){if(!SHC)return;var o=SHC.o,a=SHC.from==='B'?BUY:STK
     if(o.id)fsDel('shoppingItems',o.id);a.splice(a.indexOf(o),1);
     $('shDlg').close();buy();stk();toast('삭제했습니다')})};
 $('hMove').onclick=function(){if(!SHC)return;var o=SHC.o;
-  if(SHC.from==='B'){var n2={n:o.n,c:o.c,q:'1개',pd:TODAY};
+  if(SHC.from==='B'){var n2={n:o.n,c:o.c,q:'1개',pd:TODAY,du:null};
     STK.unshift(n2);saveShop(n2,'IN_STOCK');
     if(o.id)fsDel('shoppingItems',o.id);BUY.splice(BUY.indexOf(o),1);toast('재고로 보냈습니다')}
   else{var b2={n:o.n,c:o.c,p:0};BUY.push(b2);saveShop(b2,'TO_BUY');
@@ -1503,7 +1589,7 @@ function upParse(j){
     p:+x.price||0,q:x.quantity||x.qty||'1개',pd:x.purchaseDate||null};
     (x.status==='IN_STOCK'?o.stk:o.buy).push(it)});
   (d.shopping||[]).forEach(function(x){o.buy.push({id:x.id,n:x.n||x.name,c:x.c||'기타',p:+(x.p||x.price)||0,q:x.q||'1개',r:x.r})});
-  (d.stock||[]).forEach(function(x){o.stk.push({id:x.id,n:x.n||x.name,c:x.c||'기타',p:+(x.p||0),q:x.q||'1개',pd:x.pd})});
+  (d.stock||[]).forEach(function(x){o.stk.push({id:x.id,n:x.n||x.name,c:x.c||'기타',p:+(x.p||0),q:x.q||'1개',pd:x.pd,du:x.du||x.useBy||null})});
   (d.notes||[]).forEach(function(m){o.notes.push({id:m.id,d:m.date||m.d,t:m.title||m.t,s:m.source||m.s,
     st:m.status||m.st||'해볼 것',nl:Array.isArray(m.noteList||m.nl)?(m.noteList||m.nl):(m.note?[{d:m.date||m.d,t:m.note}]:[])})});
   if(d.settings)o.set=d.settings;
@@ -1747,7 +1833,7 @@ function saveSet(){return fsSet('settings','main',{monthlyTarget:TARGET,tagline:
 function saveFix(f){if(!f.id)f.id=nid('fx');return fsSet('fixedItems',f.id,{id:f.id,category:f.l,name:f.n,amount:f.a,day:f.d,active:true})}
 function saveShop(x,status){if(!x.id)x.id=nid('sh');
   return fsSet('shoppingItems',x.id,{id:x.id,name:x.n,category:x.c,price:x.p||0,qty:x.q||'',
-    status:status,purchaseDate:x.pd||null,fromRecipe:x.r||null,done:!!x.d})}
+    status:status,purchaseDate:x.pd||null,useBy:x.du||null,fromRecipe:x.r||null,done:!!x.d})}
 function saveNote(m){if(!m.id)m.id=nid('nt');
   return fsSet('notes',m.id,{id:m.id,date:m.d,title:m.t,source:m.s,status:m.st,noteList:m.nl||[]})}
 function saveIns(x){if(!x.id)x.id=nid('in');
@@ -2269,7 +2355,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-11 08:42';
+var BUILD='2026-12-15 18:15';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
