@@ -567,7 +567,10 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
           <input type="date" id="evD" style="width:100%"></label>
         <label style="flex:1 1 112px"><div class="fl">분류</div><select id="evC" style="width:100%"></select></label>
         <label style="flex:1 1 104px" id="evPw"><div class="fl">결제</div>
-          <select id="evP" style="width:100%"><option value="card">카드</option><option value="cash">현금</option></select></label>
+          <select id="evP" style="width:100%">
+            <option value="card">카드(후불)</option>
+            <option value="tlog">트래블로그</option>
+            <option value="cash">현금</option></select></label>
         <label style="flex:2 1 170px"><div class="fl">내역</div><input id="evM" placeholder="예: 쿠로몬시장 점심" style="width:100%"></label>
         <label style="flex:1 1 104px" id="evAw"><div class="fl" id="evAl">외화</div>
           <input id="evA" inputmode="decimal" placeholder="100" style="width:100%"></label>
@@ -601,13 +604,18 @@ footer{padding:8px 0 36px;color:var(--soft);font-size:.76rem;text-align:center}
     <summary>현금 · 환전<span class="cnt" id="evcshc">—</span><span class="sum" id="evcshs">0</span></summary>
     <div class="bd">
       <div id="evCashBox"></div>
-      <h3 style="font-size:.9rem;margin:14px 0 7px">환전 기록 <span class="sub">지출이 아닙니다</span></h3>
+      <h3 style="font-size:.9rem;margin:14px 0 7px">환전 · 충전 기록 <span class="sub">지출이 아닙니다</span></h3>
       <form class="q" id="exf" style="align-items:flex-end">
         <label style="flex:1 1 128px"><div class="fl">날짜</div><input type="date" id="exD" style="width:100%"></label>
         <label style="flex:1 1 118px"><div class="fl">준 원화 (원)</div><input id="exK" class="mny" inputmode="numeric" style="width:100%"></label>
         <label style="flex:1 1 112px"><div class="fl" id="exAl">받은 외화</div><input id="exA" inputmode="decimal" style="width:100%"></label>
+        <label style="flex:1 1 124px"><div class="fl">어디로</div>
+          <select id="exP" style="width:100%">
+            <option value="tlog">트래블로그</option>
+            <option value="cash">지갑 현금</option></select></label>
         <button class="btn primary" style="flex:none">기록</button></form>
       <div class="note" id="exPrev" style="margin-top:0">환전 환율은 두 금액으로 자동 계산됩니다</div>
+      <div class="note">트래블로그·트래블월렛 같은 <b>선불 충전 카드</b>는 충전할 때 환율이 확정되므로 여기에 기록하고, 쓸 때 결제수단을 <b>트래블로그</b>로 고르시면 됩니다</div>
       <ul class="hl" id="exl"></ul>
       <h3 style="font-size:.9rem;margin:14px 0 7px">환전 계획 <span class="sub">현금으로 낼 것들</span></h3>
       <form class="q" id="cpf">
@@ -1030,11 +1038,17 @@ $('mgrid').addEventListener('click',function(e){var b=e.target.closest('[data-m]
 function mtx(){return TX.filter(function(t){return t.d.slice(0,7)===YM&&!t.ev})}
 function evtx(id){return TX.filter(function(t){return t.ev===id&&!t.ex})}
 function evex(id){return TX.filter(function(t){return t.ev===id&&t.ex})}
-function exRate(x){var l=evex(x.id),k=0,f=0;
-  l.forEach(function(t){k+=t.a;f+=(t.fa||0)});
-  return f>0?k/f:evRate(x)}
-function cashLeft(x){var got=evex(x.id).reduce(function(a,t){return a+(t.fa||0)},0);
-  var used=evtx(x.id).reduce(function(a,t){return a+((t.pm==='cash'&&t.fa)?t.fa:0)},0);
+var PMN={card:'카드',cash:'현금',tlog:'트래블로그'};
+function exRate(x,kind){var k=0,f=0;
+  evex(x.id).forEach(function(t){if(kind&&(t.pm||'cash')!==kind)return;k+=t.a;f+=(t.fa||0)});
+  if(f>0)return k/f;
+  return kind?exRate(x):evRate(x)}
+function cashLeft(x,kind){
+  var got=evex(x.id).reduce(function(a,t){
+    return a+((!kind||(t.pm||'cash')===kind)?(t.fa||0):0)},0);
+  var used=evtx(x.id).reduce(function(a,t){
+    var m=t.pm==='cash'||t.pm==='tlog';
+    return a+((m&&t.fa&&(!kind||t.pm===kind))?t.fa:0)},0);
   return {got:got,used:used,left:got-used}}
 function used(){return mtx().reduce(function(s,t){return s+(isFx(t.c)?0:t.a)},0)}
 function fixT(){return mtx().reduce(function(s,t){return s+(isFx(t.c)?t.a:0)},0)}
@@ -1762,7 +1776,7 @@ function evR(){
       .sort(function(a,b){return b.a-a.a}).map(function(t){
       return '<div class="g3" data-te="'+esc(t.id)+'" style="cursor:pointer;padding:3px 0 3px 8px">'+
         '<span class="cat'+(t.pm==='cash'?'':' on')+'">'+esc(t.c)+'</span>'+
-        '<span class="t">'+esc(t.m)+'<span class="sub"> '+(t.pm==='cash'?'현금':'카드')+
+        '<span class="t">'+esc(t.m)+'<span class="sub"> '+(PMN[t.pm]||'카드')+
         (t.fa?' · '+fmtF(x.cur,t.fa):' · 원화')+(t.fa&&!t.fl?' 추정':'')+'</span></span>'+
         '<span class="amt">'+(t.fa&&!t.fl?'≈':'')+num(t.a)+'</span></div>'}).join('');
     var kOnlyD=l.filter(function(t){return t.d===d&&!t.fa}).reduce(function(a,t){return a+t.a},0);
@@ -1809,7 +1823,8 @@ $('evK').addEventListener('input',function(){evCalc('K')});
 $('evD').addEventListener('change',evWd);
 $('evP').addEventListener('change',function(){
   var x=evNow();if(!x||x.cur==='KRW')return;
-  var r=$('evP').value==='cash'?exRate(x):evRate(x);
+  var p=$('evP').value;
+  var r=(p==='card')?evRate(x):exRate(x,p);
   $('evRi').value=String(Math.round(r*10000)/10000);KFIX=0;evCalc('R')});
 $('evf').onsubmit=function(e){e.preventDefault();
   var x=evNow();
@@ -1847,19 +1862,28 @@ function evCash(){
   var krw=x.cur==='KRW';
   $('exAl').textContent='받은 외화 ('+x.cur+')';
   if(!$('exD').value)$('exD').value=TODAY;
-  var c=cashLeft(x),ex=evex(x.id);
+  var c=cashLeft(x),ct=cashLeft(x,'tlog'),cc=cashLeft(x,'cash'),ex=evex(x.id);
   var exK=ex.reduce(function(a,t){return a+t.a},0);
+  function cell(lbl,o,kind){
+    if(!o.got)return '';
+    return '<div><div class="k">'+lbl+'</div><div class="v"'+(o.left<0?' style="color:var(--warn)"':'')+'>'+
+      fmtF(x.cur,o.left)+'</div></div>'}
   box.innerHTML='<div class="ph">'+
-    '<div><div class="k">환전한 금액</div><div class="v">'+num(exK)+'원</div></div>'+
-    '<div><div class="k">받은 현금</div><div class="v">'+(c.got?fmtF(x.cur,c.got):'—')+'</div></div>'+
-    '<div><div class="k">남은 현금</div><div class="v"'+(c.left<0?' style="color:var(--warn)"':'')+'>'+
-      (c.got?fmtF(x.cur,c.left):'—')+'</div></div></div>'+
-    (c.left<0?'<div class="note" style="color:var(--warn)">현금 사용액이 환전액보다 많습니다. 환전 기록이 빠졌는지 확인해 주십시오</div>':'')+
-    (c.got?'<div class="note">환전 환율 '+num(Math.round(exRate(x)*10000)/10000)+'원 · 현금 결제는 이 환율로 환산됩니다'+
-      (c.left>0?'<br>남은 현금 '+fmtF(x.cur,c.left)+' ≈ '+num(Math.round(c.left*exRate(x)))+'원어치':'')+'</div>':'');
+    '<div><div class="k">환전·충전 합계</div><div class="v">'+num(exK)+'원</div></div>'+
+    (cell('트래블로그 잔액',ct)||'')+(cell('지갑 현금',cc)||'')+
+    (!c.got?'<div><div class="k">선불 잔액</div><div class="v">—</div></div>':'')+
+    '</div>'+
+    (c.left<0?'<div class="note" style="color:var(--warn)">사용액이 환전·충전액보다 많습니다. 기록이 빠졌는지 확인해 주십시오</div>':'')+
+    (c.got?'<div class="note">'+
+      (ct.got?'트래블로그 '+num(Math.round(exRate(x,'tlog')*10000)/10000)+'원'+(cc.got?' · ':''):'')+
+      (cc.got?'현금 '+num(Math.round(exRate(x,'cash')*10000)/10000)+'원':'')+
+      ' <span class="sub">— 각 수단으로 결제하면 그 환율로 환산됩니다</span>'+
+      (c.left>0?'<br>남은 선불 '+fmtF(x.cur,c.left)+' ≈ '+num(Math.round(ct.left*exRate(x,'tlog')+cc.left*exRate(x,'cash')))+'원어치':'')+
+      '</div>':'');
   $('exl').innerHTML=ex.length?ex.sort(function(a,b){return a.d<b.d?1:-1}).map(function(t){
-    return '<li><span class="cat">'+t.d.slice(5).replace('-','/')+'</span>'+
-      '<span class="nm" style="flex:1">'+num(t.a)+'원 → '+fmtF(x.cur,t.fa||0)+
+    return '<li><span class="cat'+(t.pm==='tlog'?' on':'')+'">'+(t.pm==='tlog'?'트래블로그':'현금')+'</span>'+
+      '<span class="nm" style="flex:1"><span class="sub">'+t.d.slice(5).replace('-','/')+'</span> '+
+      num(t.a)+'원 → '+fmtF(x.cur,t.fa||0)+
       ' <span class="sub">'+(t.fa?num(Math.round(t.a/t.fa*10000)/10000)+'원':'')+'</span></span>'+
       '<button class="act" data-exd="'+esc(t.id)+'">✕</button></li>'}).join(''):'<li class="empty">환전 기록이 없습니다</li>';
   /* 계획 */
@@ -1890,8 +1914,9 @@ $('exf').onsubmit=function(e){e.preventDefault();
   var k=mval($('exK')),f=parseFloat(String($('exA').value||'').replace(/[^0-9.]/g,''))||0;
   if(!k||!f){toast('준 원화와 받은 외화를 모두 적어 주십시오');return}
   var d=$('exD').value||TODAY;
-  var t={id:nid('x'),d:d,dt:d+'T09:00:00',m:'환전',c:'환전',ev:x.id,ex:1,
-    fa:f,fr:Math.round(k/f*10000)/10000,a:k,fl:1,pm:'cash',o:''};
+  var t={id:nid('x'),d:d,dt:d+'T09:00:00',m:($('exP').value==='tlog'?'트래블로그 충전':'현금 환전'),
+    c:'환전',ev:x.id,ex:1,
+    fa:f,fr:Math.round(k/f*10000)/10000,a:k,fl:1,pm:$('exP').value,o:''};
   TX.push(t);saveTx(t);
   $('exK').value='';$('exA').value='';exPrev();
   evR();toast('환전을 기록했습니다')};
@@ -2938,7 +2963,7 @@ function backup(){
   d.addEventListener('mousedown',function(e){d._bd=(e.target===d)});
   d.addEventListener('click',function(e){if(e.target===d&&d._bd)d.close()})});
 /* ===== 버전 표시 · 새 버전 감지 ===== */
-var BUILD='2026-12-16 17:47';
+var BUILD='2026-12-18 22:36';
 $('ver').textContent='v'+BUILD;
 function chkVer(){
   if(location.protocol!=='https:')return;
